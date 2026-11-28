@@ -3,10 +3,11 @@ import Button from '@mui/material/Button'
 import Link from '@mui/material/Link'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
+import { Pencil, Trash2 } from 'lucide-react'
 import { formatDimensions, formatWeight } from '@/features/gift-builder/fit'
 import type { GiftBoxRequest } from '@/features/gift-builder/types'
 import { Money } from '../components/Money'
-import { formatOverflow, formatVolumeUsed, getZaloLink } from './requestRules'
+import { getZaloLink } from './requestRules'
 
 interface RequestDetailProps {
   request: GiftBoxRequest
@@ -14,10 +15,12 @@ interface RequestDetailProps {
   onApprove: () => void
   onReject: () => void
   onRequestRevision: () => void
+  onEdit: () => void
+  onDelete: () => void
 }
 
 /** Chi tiết một yêu cầu: sức chứa hộp, các món, ghi chú hệ thống và cách liên hệ khách. */
-export function RequestDetail({ request, isBusy, onApprove, onReject, onRequestRevision }: RequestDetailProps) {
+export function RequestDetail({ request, isBusy, onApprove, onReject, onRequestRevision, onEdit, onDelete }: RequestDetailProps) {
   const { view, customer } = request
   const zalo = getZaloLink(customer.phone)
   return (
@@ -25,7 +28,7 @@ export function RequestDetail({ request, isBusy, onApprove, onReject, onRequestR
       <Typography variant="body2">
         <b>Hộp:</b> {view.box.productName}{view.box.optionLabel ? ` (${view.box.optionLabel})` : ''}
         {request.inner && <> · lòng hộp {formatDimensions(request.inner)}</>}
-        {request.maxWeight && <> · tối đa {formatWeight(request.maxWeight)}</>} · thể tích đã dùng {formatVolumeUsed(view.capacityRatio)} · <b>vượt {formatOverflow(view.overflowPercent)}</b>
+        {request.maxWeight && <> · tối đa {formatWeight(request.maxWeight)}</>}
       </Typography>
       <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
         {view.items.map((line) => (
@@ -43,6 +46,8 @@ export function RequestDetail({ request, isBusy, onApprove, onReject, onRequestR
       </Typography>
       <Typography variant="body2">Giá hộp: <Money amount={view.price} /></Typography>
       <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
+        <Button variant="outlined" disabled={isBusy} startIcon={<Pencil size={16} />} onClick={onEdit}>Sửa cấu hình</Button>
+        {!request.orderId && <Button variant="outlined" color="error" disabled={isBusy} startIcon={<Trash2 size={16} />} onClick={onDelete}>Xóa yêu cầu</Button>}
         {view.reviewStatus !== 'APPROVED' && <Button variant="contained" color="success" disabled={isBusy} onClick={onApprove}>Duyệt</Button>}
         {view.reviewStatus !== 'REVISION_REQUIRED' && <Button variant="outlined" disabled={isBusy} onClick={onRequestRevision}>Yêu cầu chỉnh sửa…</Button>}
         {view.reviewStatus !== 'REJECTED' && <Button variant="outlined" color="error" disabled={isBusy} onClick={onReject}>Từ chối…</Button>}

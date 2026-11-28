@@ -1,4 +1,4 @@
-import type { AnalyticsStats, DashboardStats, DailyPoint, TopProduct } from '@/features/admin/analytics/types'
+import type { DashboardStats, DailyPoint, TopProduct } from '@/features/admin/analytics/types'
 import type { Order, OrderStatus } from '@/features/orders/types'
 
 export interface BeDashboardStats {
@@ -72,23 +72,3 @@ export function buildDashboard(stats: BeDashboardStats, orders: Order[], now = n
   }
 }
 
-/** Phân tích: chỉ các số suy ra được từ đơn hàng; phần cần dữ liệu BE chưa có (danh mục, thanh toán, hộp quà) để rỗng/0. */
-export function buildAnalytics(orders: Order[], days: number, now = new Date()): AnalyticsStats {
-  const since = now.getTime() - days * 86_400_000
-  const inRange = orders.filter((order) => new Date(order.orderedAt).getTime() >= since)
-  const weekdays = Array.from({ length: 7 }, (_, weekday) => ({ weekday, orders: 0 }))
-  for (const order of inRange) weekdays[new Date(order.orderedAt).getUTCDay()]!.orders += 1
-  const cancelled = inRange.filter((order) => order.status === 'CANCELLED').length
-  return {
-    days,
-    revenueByDay: revenueByDay(inRange, days, now),
-    revenueByCategory: [],
-    revenueByProductType: [],
-    paymentMethods: [],
-    ordersByWeekday: weekdays,
-    topProducts: topProducts(inRange),
-    customers: { newCustomers: 0, returningCustomers: 0 },
-    cancellationRate: inRange.length > 0 ? cancelled / inRange.length : 0,
-    giftBoxes: { total: 0, pendingReview: 0, approved: 0, rejected: 0 },
-  }
-}

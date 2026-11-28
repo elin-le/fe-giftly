@@ -27,8 +27,8 @@ const order: Order = {
     },
   ],
   payments: [
-    { id: 'p1', paymentMethod: 'BANK_TRANSFER', paymentStatus: 'PAID', paymentStage: 'ADVANCE_PAYMENT', amount: 130000, paidAt: '2026-11-01T08:05:00.000Z' },
-    { id: 'p2', paymentMethod: 'BANK_TRANSFER', paymentStatus: 'PENDING', paymentStage: 'REMAINING_PAYMENT', amount: 130000, paidAt: null },
+    { id: 'p1', paymentMethod: 'ZALOPAY', paymentStatus: 'PAID', paymentStage: 'ADVANCE_PAYMENT', amount: 130000, paidAt: '2026-11-01T08:05:00.000Z' },
+    { id: 'p2', paymentMethod: 'ZALOPAY', paymentStatus: 'PENDING', paymentStage: 'REMAINING_PAYMENT', amount: 130000, paidAt: null },
   ],
 }
 
@@ -38,9 +38,13 @@ describe('OrderDetailDialog', () => {
     expect(screen.getByText('Đơn hàng GFT-0009')).toBeInTheDocument()
     expect(screen.getByText(/Nguyễn An · 0901234567/)).toBeInTheDocument()
     expect(screen.getByText('12 Lê Lợi, Quận 1')).toBeInTheDocument()
+    expect(screen.getByText('Mã khách hàng')).toBeInTheDocument()
     expect(screen.getByText(/Món quà: Trà thảo mộc × 2/)).toBeInTheDocument()
+    expect(screen.getByText('SKU: TEA · Đơn giá: 85.000 ₫')).toBeInTheDocument()
     expect(screen.getByText(/Chúc mừng!.*\(In\)/)).toBeInTheDocument()
     expect(screen.getByText(/Thiệp: Thiệp viết tay · miễn phí/)).toBeInTheDocument()
+    expect(screen.getByText('Tạm tính')).toBeInTheDocument()
+    expect(screen.getByText('Số tiền đặt cọc')).toBeInTheDocument()
     expect(screen.getByText(/260\.000/)).toBeInTheDocument()
   })
 

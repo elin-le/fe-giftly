@@ -42,7 +42,11 @@ export function BuilderStepper({ currentIndex, maxReachableIndex, onSelect }: Bu
               </span>
               <span className={cn('text-sm font-semibold', isCurrent ? 'inline' : 'hidden sm:inline')}>{step.label}</span>
             </button>
-            {index < BUILDER_STEPS.length - 1 && <span aria-hidden className="h-px min-w-3 flex-1 bg-border" />}
+            {index < BUILDER_STEPS.length - 1 && (
+              <span aria-hidden className="relative h-0.5 min-w-3 flex-1 overflow-hidden rounded-full bg-border">
+                <motion.span className="absolute inset-0 origin-left bg-primary" initial={false} animate={{ scaleX: isDone ? 1 : 0 }} transition={{ duration: 0.4 }} />
+              </span>
+            )}
           </li>
         )
       })}

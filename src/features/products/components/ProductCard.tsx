@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react'
+import { Flame, Plus } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useRef } from 'react'
 import { Link } from 'react-router-dom'
@@ -17,13 +17,14 @@ interface ProductCardProps {
   product: Product
   /** Thêm nhanh (chỉ với sản phẩm một biến thể và không có lựa chọn kèm). */
   onQuickAdd: (product: Product) => void
+  isHot?: boolean
 }
 
 /**
  * Cả thẻ là một liên kết tới trang chi tiết (liên kết kéo giãn từ tiêu đề); nút thêm nhanh và nút Zalo nổi lên trên.
  * Hết hàng hoàn toàn: ảnh và chữ mờ đi, hiện tổng tồn kho 0 và nút liên hệ đặt hàng.
  */
-export function ProductCard({ product, onQuickAdd }: ProductCardProps) {
+export function ProductCard({ product, onQuickAdd, isHot = false }: ProductCardProps) {
   const soldOut = isSoldOut(product)
   const range = getPriceRange(product)
   const stock = getTotalStock(product)
@@ -52,6 +53,11 @@ export function ProductCard({ product, onQuickAdd }: ProductCardProps) {
               {PRODUCT_TYPE_LABELS[product.productType]}
             </Badge>
           )
+        )}
+        {isHot && !soldOut && (
+          <Badge tone="danger" className="absolute right-3 top-3 gap-1 bg-surface/90">
+            <Flame className="size-3.5" /> HOT THÁNG NÀY
+          </Badge>
         )}
       </div>
 

@@ -1,11 +1,11 @@
-import type { OrderStatus, PaymentMethod } from '@/features/orders/types'
-import type { ProductType } from '@/features/products/types'
+import type { OrderStatus } from '@/features/orders/types'
 
 export interface DailyPoint {
   /** YYYY-MM-DD (múi giờ UTC). */
   date: string
   revenue: number
   orders: number
+  paymentCount?: number
 }
 
 export interface TopProduct {
@@ -44,17 +44,24 @@ export interface DashboardStats {
   recentOrders: Array<{ id: string; orderNumber: string; customerName: string; totalAmount: number; status: OrderStatus; orderedAt: string }>
 }
 
-export interface AnalyticsStats {
-  days: number
-  revenueByDay: DailyPoint[]
-  revenueByCategory: Array<{ categoryId: string; name: string; revenue: number }>
-  revenueByProductType: Array<{ productType: ProductType; revenue: number }>
-  paymentMethods: Array<{ method: PaymentMethod; orders: number; amount: number }>
-  ordersByWeekday: Array<{ weekday: number; orders: number }>
-  topProducts: TopProduct[]
-  customers: { newCustomers: number; returningCustomers: number }
-  cancellationRate: number
-  giftBoxes: { total: number; pendingReview: number; approved: number; rejected: number }
+export interface AdminAnalyticsOverview {
+  from: string
+  to: string
+  totalRevenue: number
+  averageOrderValue: number
+  paidOrderCount: number
+  totalOrderCount: number
+  customerCount: number
 }
 
-export const ANALYTICS_RANGES = [7, 30, 90] as const
+export interface AdminDailyRevenue {
+  date: string
+  revenue: number
+  paymentCount: number
+  paidOrderCount: number
+}
+
+export interface AdminAnalytics {
+  overview: AdminAnalyticsOverview
+  dailyRevenue: AdminDailyRevenue[]
+}

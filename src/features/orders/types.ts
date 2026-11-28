@@ -32,16 +32,12 @@ export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   FAILED: 'Giao thất bại',
 }
 
-export const PAYMENT_METHODS = ['COD', 'ZALOPAY', 'BANK_TRANSFER', 'E_WALLET', 'CREDIT_CARD', 'DEBIT_CARD'] as const
+export const PAYMENT_METHODS = ['COD', 'ZALOPAY'] as const
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number]
 
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   COD: 'Thanh toán khi nhận hàng',
   ZALOPAY: 'ZaloPay',
-  BANK_TRANSFER: 'Chuyển khoản ngân hàng (mô phỏng)',
-  E_WALLET: 'Ví điện tử (mô phỏng)',
-  CREDIT_CARD: 'Thẻ tín dụng (mô phỏng)',
-  DEBIT_CARD: 'Thẻ ghi nợ (mô phỏng)',
 }
 
 export const PAYMENT_STATUSES = ['PENDING', 'PAID', 'FAILED', 'REFUNDED'] as const

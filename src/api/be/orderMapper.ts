@@ -1,5 +1,6 @@
 import type { Address } from '@/features/addresses/types'
 import type { Order, OrderItem, OrderItemComponent } from '@/features/orders/types'
+import { mapPayment, type BePayment } from './paymentMapper'
 
 export interface BeAddress {
   id: string
@@ -39,10 +40,12 @@ export interface BeOrder {
   subtotal: number
   shippingFee: number
   totalAmount: number
+  requiredAdvanceAmount?: number | null
   status: Order['status']
   orderedAt: string
   address: BeAddress
   items?: BeOrderItem[]
+  payments?: BePayment[]
 }
 
 export const mapAddress = (raw: BeAddress): Address => ({
@@ -96,7 +99,7 @@ const mapItem = (raw: BeOrderItem): OrderItem => ({
 
 /**
  * `owner` điền thông tin khách cho API "đơn của tôi" (BE chỉ trả userId/email ở API admin).
- * BE chưa có thanh toán nên `payments` luôn rỗng.
+ * Dữ liệu thanh toán có thể đi kèm order response; customer endpoint vẫn bổ sung qua `/payments/order/:id`.
  */
 export function mapOrder(raw: BeOrder, owner?: { id: string; fullName: string; email: string }): Order {
   return {
@@ -112,10 +115,10 @@ export function mapOrder(raw: BeOrder, owner?: { id: string; fullName: string; e
     subtotal: raw.subtotal,
     shippingFee: raw.shippingFee,
     totalAmount: raw.totalAmount,
-    requiredAdvanceAmount: null,
+    requiredAdvanceAmount: raw.requiredAdvanceAmount ?? null,
     status: raw.status,
     orderedAt: raw.orderedAt,
     items: (raw.items ?? []).map(mapItem),
-    payments: [],
+    payments: (raw.payments ?? []).map(mapPayment),
   }
 }

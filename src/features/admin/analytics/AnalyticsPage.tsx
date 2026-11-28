@@ -3,73 +3,98 @@ import Button from '@mui/material/Button'
 import Grid from '@mui/material/Grid'
 import Skeleton from '@mui/material/Skeleton'
 import Stack from '@mui/material/Stack'
-import ToggleButton from '@mui/material/ToggleButton'
-import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
+import TextField from '@mui/material/TextField'
+import Typography from '@mui/material/Typography'
 import { useState } from 'react'
-import { PAYMENT_METHOD_LABELS } from '@/features/orders/types'
-import { PRODUCT_TYPE_LABELS } from '@/features/products/types'
 import { formatCurrency } from '@/lib/format'
 import { useAsync } from '@/lib/useAsync'
 import { adminApi } from '../api/adminApi'
 import { AreaChart } from '../components/charts/AreaChart'
-import { BarList } from '../components/charts/BarList'
-import { ColumnChart } from '../components/charts/ColumnChart'
-import { DonutChart } from '../components/charts/DonutChart'
 import { PageHeader } from '../components/PageHeader'
 import { Panel } from '../components/Panel'
-import { CustomerAndGiftBoxPanels } from './CustomerAndGiftBoxPanels'
-import { ANALYTICS_RANGES } from './types'
 
-const WEEKDAYS = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7']
+function toDateInputValue(date: Date): string {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+function initialRange() {
+  const to = new Date()
+  const from = new Date(to)
+  from.setDate(from.getDate() - 29)
+  return { from: toDateInputValue(from), to: toDateInputValue(to) }
+}
 
 export function AnalyticsPage() {
-  const [days, setDays] = useState<number>(30)
-  const { data, error, isLoading, reload } = useAsync(() => adminApi.analytics(days), [days])
+  const [range, setRange] = useState(initialRange)
+  const rangeError = !range.from || !range.to
+    ? 'Vui lòng chọn ngày bắt đầu và ngày kết thúc.'
+    : range.from > range.to
+      ? 'Ngày bắt đầu không được sau ngày kết thúc.'
+      : null
+  const { data, error, isLoading, reload } = useAsync(
+    () => rangeError ? Promise.reject(new Error(rangeError)) : adminApi.analytics(range.from, range.to),
+    [range.from, range.to],
+  )
 
   return (
     <Stack spacing={3}>
-      <PageHeader
-        title="Phân tích"
-        subtitle="Doanh thu, sản phẩm và hành vi mua hàng"
-        actions={
-          <ToggleButtonGroup exclusive size="small" value={days} aria-label="Khoảng thời gian" onChange={(_e, next: number | null) => next && setDays(next)}>
-            {ANALYTICS_RANGES.map((range) => <ToggleButton key={range} value={range}>{range} ngày</ToggleButton>)}
-          </ToggleButtonGroup>
-        }
-      />
-      {error && <Alert severity="error" action={<Button onClick={reload}>Thử lại</Button>}>{error}</Alert>}
+      <PageHeader title="Phân tích" subtitle="Doanh thu và đơn hàng theo khoảng thời gian" />
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+        <TextField
+          type="date"
+          label="Từ ngày"
+          value={range.from}
+          onChange={(event) => setRange((current) => ({ ...current, from: event.target.value }))}
+          slotProps={{ inputLabel: { shrink: true }, htmlInput: { 'aria-label': 'Từ ngày' } }}
+        />
+        <TextField
+          type="date"
+          label="Đến ngày"
+          value={range.to}
+          onChange={(event) => setRange((current) => ({ ...current, to: event.target.value }))}
+          slotProps={{ inputLabel: { shrink: true }, htmlInput: { 'aria-label': 'Đến ngày' } }}
+        />
+      </Stack>
+      {rangeError && <Alert severity="warning">{rangeError}</Alert>}
+      {error && !rangeError && <Alert severity="error" action={<Button onClick={reload}>Thử lại</Button>}>{error}</Alert>}
       {isLoading && !data && <Skeleton variant="rounded" height={360} aria-label="Đang tải phân tích" />}
-      {data && (
+      {data && !rangeError && (
         <Grid container spacing={2} aria-busy={isLoading}>
-          <Grid size={12}><Panel title={`Doanh thu ${data.days} ngày`}><AreaChart data={data.revenueByDay} /></Panel></Grid>
-          <Grid size={{ xs: 12, md: 6 }}>
-            <Panel title="Doanh thu theo danh mục">
-              <BarList data={data.revenueByCategory.map((c) => ({ label: c.name, value: c.revenue }))} formatValue={formatCurrency} />
+          <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
+            <Metric label="Tổng doanh thu" value={formatCurrency(data.overview.totalRevenue)} />
+          </Grid>
+          <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
+            <Metric label="Giá trị đơn trung bình" value={formatCurrency(data.overview.averageOrderValue)} />
+          </Grid>
+          <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
+            <Metric label="Đơn đã thanh toán" value={`${data.overview.paidOrderCount} / ${data.overview.totalOrderCount}`} />
+          </Grid>
+          <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
+            <Metric label="Khách hàng" value={data.overview.customerCount} />
+          </Grid>
+          <Grid size={12}>
+            <Panel title={`Doanh thu theo ngày · ${data.overview.from} — ${data.overview.to}`}>
+              <AreaChart data={data.dailyRevenue.map((point) => ({
+                date: point.date,
+                revenue: point.revenue,
+                orders: point.paidOrderCount,
+                paymentCount: point.paymentCount,
+              }))} />
             </Panel>
           </Grid>
-          <Grid size={{ xs: 12, md: 6 }}>
-            <Panel title="Doanh thu theo loại sản phẩm">
-              <DonutChart label="Doanh thu theo loại sản phẩm" formatValue={formatCurrency} data={data.revenueByProductType.map((t) => ({ label: PRODUCT_TYPE_LABELS[t.productType], value: t.revenue }))} />
-            </Panel>
-          </Grid>
-          <Grid size={{ xs: 12, md: 6 }}>
-            <Panel title="Phương thức thanh toán">
-              <DonutChart label="Đơn theo phương thức thanh toán" formatValue={(v) => `${v} đơn`} data={data.paymentMethods.map((m) => ({ label: PAYMENT_METHOD_LABELS[m.method], value: m.orders }))} />
-            </Panel>
-          </Grid>
-          <Grid size={{ xs: 12, md: 6 }}>
-            <Panel title="Đơn theo thứ trong tuần">
-              <ColumnChart label="Số đơn theo thứ trong tuần" data={data.ordersByWeekday.map((d) => ({ label: WEEKDAYS[d.weekday]!, value: d.orders }))} />
-            </Panel>
-          </Grid>
-          <Grid size={{ xs: 12, md: 6 }}>
-            <Panel title="Top 10 sản phẩm">
-              <BarList data={data.topProducts.map((p) => ({ label: p.name, value: p.revenue, hint: `${p.units} sản phẩm đã bán` }))} formatValue={formatCurrency} />
-            </Panel>
-          </Grid>
-          <CustomerAndGiftBoxPanels data={data} />
         </Grid>
       )}
     </Stack>
+  )
+}
+
+function Metric({ label, value }: { label: string; value: string | number }) {
+  return (
+    <Panel title={label}>
+      <Typography variant="h5" sx={{ fontWeight: 800, color: 'primary.main' }}>{value}</Typography>
+    </Panel>
   )
 }

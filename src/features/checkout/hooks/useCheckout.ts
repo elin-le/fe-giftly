@@ -21,9 +21,9 @@ export function useCheckout() {
   const [order, setOrder] = useState<Order | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  // Đơn có đặt cọc không được COD (tránh bỏ qua khoản cọc): tự chuyển sang chuyển khoản.
+  // Đơn có đặt cọc không được COD (tránh bỏ qua khoản cọc): tự chuyển sang ZaloPay.
   const requiresAdvance = (cart?.requiredAdvanceAmount ?? 0) > 0
-  const paymentMethod: PaymentMethod = requiresAdvance && chosenMethod === 'COD' ? 'BANK_TRANSFER' : chosenMethod
+  const paymentMethod: PaymentMethod = requiresAdvance && chosenMethod === 'COD' ? 'ZALOPAY' : chosenMethod
 
   const addresses = [...(addressList.data ?? []).filter((a) => !created.some((c) => c.id === a.id)), ...created]
   const defaultId = addresses.find((address) => address.isDefault)?.id ?? addresses[0]?.id ?? null

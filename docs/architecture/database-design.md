@@ -72,7 +72,7 @@ erDiagram
 | `message_rendering_method` | HANDWRITTEN, PRINTED |
 | `return_policy` | RETURNABLE, NO_RETURN |
 | `order_status` | PENDING_CONFIRMATION → CONFIRMED → PROCESSING → PACKAGING → READY_TO_SHIP → SHIPPING → DELIVERED → COMPLETED; CANCELLED, RETURN_REQUESTED, RETURNED, FAILED |
-| `payment_method` / `payment_status` / `payment_stage` | CREDIT_CARD, DEBIT_CARD, BANK_TRANSFER, E_WALLET, COD / PENDING, PAID, FAILED, REFUNDED / FULL_PAYMENT, ADVANCE_PAYMENT, REMAINING_PAYMENT |
+| `payment_method` / `payment_status` / `payment_stage` | COD, ZALOPAY / PENDING, PAID, FAILED, REFUNDED / FULL_PAYMENT, ADVANCE_PAYMENT, REMAINING_PAYMENT |
 
 ## 5. Quy tắc nghiệp vụ (service enforce — mock đã mô phỏng)
 

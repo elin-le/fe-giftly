@@ -1,8 +1,15 @@
 import { apiClient } from '@/api/client'
-import { ensureArray } from '@/api/ensureArray'
 import { ensureObject } from '@/api/ensureObject'
 import type { Order } from '@/features/orders/types'
-import type { GiftBoxPayload, GiftBoxRequest, GiftBoxReviewDecision, GiftBoxView } from '../types'
+import type {
+  AdminGiftBoxRequestConfigInput,
+  CreateAdminGiftBoxRequestInput,
+  GiftBoxPayload,
+  GiftBoxRequest,
+  GiftBoxRequestPage,
+  GiftBoxReviewDecision,
+  GiftBoxView,
+} from '../types'
 
 const VIEW_KEYS = ['id', 'box', 'items', 'price'] as const
 
@@ -21,10 +28,24 @@ export const giftBoxApi = {
   purchase: (id: string, addressId: string) =>
     apiClient.post<unknown>(`/gift-boxes/${id}/purchase`, { addressId, quantity: 1 }).then((res) => ensureObject<Order>(res.data, ['id', 'orderNumber', 'items'])),
 
-  /** Admin: các hộp vượt kích thước cần xem xét. */
-  listRequests: () =>
-    apiClient.get<unknown>('/admin/gift-box-requests').then((res) => ensureArray<GiftBoxRequest>(res.data)),
+  /** Admin: danh sách yêu cầu hộp quà có lọc trạng thái và phân trang. */
+  listRequests: (query: { page: number; size: number; status?: GiftBoxRequest['view']['reviewStatus'] }) =>
+    apiClient.get<unknown>('/admin/gift-box-requests', { params: query }).then((res) =>
+      ensureObject<GiftBoxRequestPage>(res.data, ['content', 'page', 'size', 'totalElements', 'totalPages', 'first', 'last']),
+    ),
+
+  getRequest: (id: string) =>
+    apiClient.get<unknown>(`/admin/gift-box-requests/${id}`).then((res) => ensureObject<GiftBoxRequest>(res.data, ['id', 'customer', 'view'])),
+
+  createRequest: (input: CreateAdminGiftBoxRequestInput) =>
+    apiClient.post<unknown>('/admin/gift-box-requests', input).then((res) => ensureObject<GiftBoxRequest>(res.data, ['id', 'customer', 'view'])),
+
+  updateRequest: (id: string, input: AdminGiftBoxRequestConfigInput) =>
+    apiClient.put<unknown>(`/admin/gift-box-requests/${id}`, input).then((res) => ensureObject<GiftBoxRequest>(res.data, ['id', 'customer', 'view'])),
 
   decide: (id: string, decision: GiftBoxReviewDecision) =>
-    apiClient.patch<GiftBoxRequest>(`/admin/gift-box-requests/${id}`, decision).then((res) => res.data),
+    apiClient.patch<unknown>(`/admin/gift-box-requests/${id}/review`, { status: decision.decision, note: decision.note })
+      .then((res) => ensureObject<GiftBoxRequest>(res.data, ['id', 'customer', 'view'])),
+
+  deleteRequest: (id: string) => apiClient.delete(`/admin/gift-box-requests/${id}`).then(() => undefined),
 }

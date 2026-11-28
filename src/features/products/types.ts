@@ -73,10 +73,17 @@ export const MESSAGE_RENDERING_LABELS: Record<MessageRenderingMethod, string> = 
   PRINTED: 'In',
 }
 
+export interface CategoryImage {
+  publicId: string
+  secureUrl: string
+}
+
 export interface Category {
   id: string
   name: string
   description: string | null
+  /** Ảnh đại diện duy nhất của danh mục, lưu trên Cloudinary. */
+  image?: CategoryImage | null
 }
 
 /** Ảnh sản phẩm (lưu trên Cloudinary). */

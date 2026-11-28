@@ -98,7 +98,7 @@ interface CartItem {
 // ── Đơn hàng: chỉ đọc snapshot ───────────────────────────────────────
 type OrderStatus = 'PENDING_CONFIRMATION' | 'CONFIRMED' | 'PROCESSING' | 'PACKAGING' | 'READY_TO_SHIP' | 'SHIPPING'
   | 'DELIVERED' | 'COMPLETED' | 'CANCELLED' | 'RETURN_REQUESTED' | 'RETURNED' | 'FAILED'
-type PaymentMethod = 'COD' | 'BANK_TRANSFER' | 'E_WALLET' | 'CREDIT_CARD' | 'DEBIT_CARD'
+type PaymentMethod = 'COD' | 'ZALOPAY'
 type PaymentStatus = 'PENDING' | 'PAID' | 'FAILED' | 'REFUNDED'
 type PaymentStage = 'FULL_PAYMENT' | 'ADVANCE_PAYMENT' | 'REMAINING_PAYMENT'
 interface Order {
@@ -248,7 +248,7 @@ Quy tắc:
 | `PATCH /orders/:id/status` | ADMIN |
 
 ### `POST /orders`
-Body `{ "addressId": "…", "paymentMethod": "COD" | "BANK_TRANSFER" | "E_WALLET" | "CREDIT_CARD" | "DEBIT_CARD" }` (ngoài COD chỉ được mô phỏng) → `201 Order`. Đơn tạo **từ giỏ hàng của người dùng**.
+Body `{ "addressId": "…", "paymentMethod": "COD" | "ZALOPAY" }` → `201 Order`. Đơn tạo **từ giỏ hàng của người dùng**. Gateway tạo đơn rồi tạo payment tương ứng; backend chỉ chấp nhận `COD` và `ZALOPAY`.
 
 1. `400` nếu phương thức sai, địa chỉ không tồn tại/không thuộc người dùng, giỏ trống, hoặc **giỏ có đặt cọc mà chọn `COD`** (quy tắc của mock, xem mục câu hỏi mở).
 2. `409` nếu nhu cầu tồn kho vượt `stockQuantity` — **gộp theo biến thể** trên toàn đơn. Biến thể set quà trừ kho của chính nó cùng các lựa chọn thêm; thành phần cố định **không** bị trừ lần hai (tồn kho set là số set đã lắp sẵn). Hộp tùy chỉnh trừ hộp và từng món (kể cả phụ kiện miễn phí).
@@ -297,15 +297,33 @@ Hệ quả lên thanh toán:
 - Chỉ đơn `DELIVERED`/`COMPLETED` (`409`); mỗi nguồn một lần (`409`); dòng không gắn sản phẩm cụ thể (hộp tùy chỉnh) → đánh giá từng món bên trong.
 - `productId`/`productVariantId` lấy từ snapshot nguồn mua; điểm trung bình tính theo `productId`, gộp mọi biến thể. Không có bước duyệt. `review_image` chưa có giao diện.
 
-## 10. Quản trị — thống kê, danh mục, khách hàng, đánh giá, tải ảnh (ADMIN)
+## 10. Quản trị — thống kê, danh mục, yêu cầu hộp quà, khách hàng, đánh giá, tải ảnh (ADMIN)
 
 | Endpoint | Mô tả |
 |---|---|
 | `GET /admin/dashboard` | KPI (doanh thu, đơn, khách, chờ xử lý), doanh thu theo ngày, đơn theo trạng thái, tồn kho thấp, đơn gần đây |
-| `GET /admin/analytics?days=30` | Doanh thu theo ngày, sản phẩm bán chạy, doanh thu theo danh mục, khách chi tiêu nhiều, thống kê hộp tùy chỉnh |
-| `POST /categories` · `PUT /categories/:id` · `DELETE /categories/:id` | Body `{ name, description }`; tên bắt buộc và không trùng; `409` khi xoá danh mục còn sản phẩm |
+| `GET /admin/analytics?from=YYYY-MM-DD&to=YYYY-MM-DD` | Gateway gọi `/admin/analytics/overview` và `/admin/analytics/revenue/daily`; khoảng ngày inclusive, mặc định 30 ngày gần nhất |
+| `POST /categories` · `PUT /categories/:id` · `DELETE /categories/:id` | Tạo/sửa nhận `{ name, description, image? }`; `image` là `null` hoặc `{ publicId, secureUrl }`; PUT bỏ `image` để giữ, hoặc gửi `removeImage: true` để xóa |
+| `GET /admin/gift-box-requests?status=&page=0&size=20` | Danh sách yêu cầu hộp quà có lọc trạng thái và phân trang |
+| `GET /admin/gift-box-requests/:id` | Chi tiết yêu cầu và cấu hình hộp |
+| `POST /admin/gift-box-requests` · `PUT /admin/gift-box-requests/:id` | Tạo thay khách hoặc thay toàn bộ cấu hình; POST cần thêm `customerId` |
+| `PATCH /admin/gift-box-requests/:id/review` | Body `{ status, note? }`, status: `PENDING`, `APPROVED`, `REJECTED`, `REVISION_REQUIRED` |
+| `DELETE /admin/gift-box-requests/:id` | Xóa yêu cầu chưa được order tham chiếu; BE từ chối nếu đã dùng |
 | `GET /admin/customers` | Khách kèm số đơn, tổng chi tiêu, đơn gần nhất |
 | `PATCH /admin/customers/:id/status` | Body `{ status }` — khoá/mở khoá tài khoản |
 | `GET /admin/reviews?page=0&size=20&sort=createdAt,desc` | `200 PageResponse<AdminReview>`; giữ phân trang BE, kèm `imageUrls` và thông tin sản phẩm |
 | `DELETE /admin/reviews/:id` | Xoá đánh giá và ảnh liên quan |
 | `POST /uploads` | `multipart/form-data` field `file` (ảnh ≤ giới hạn của `imageUpload`) → `201 { imageUrl, secureUrl, publicId }`. Mock trả data URL; backend thật đẩy lên Cloudinary. `ImageInput.imageUrl` nhận `http(s)://` hoặc ảnh đã tải lên |
+
+Body cấu hình yêu cầu hộp quà:
+
+```json
+{
+  "customerId": "<customer-uuid>",
+  "boxVariantId": "<box-variant-uuid>",
+  "components": [{ "productVariantId": "<component-variant-uuid>" }],
+  "items": [{ "productVariantId": "<item-variant-uuid>", "quantity": 2 }]
+}
+```
+
+PUT gửi `boxVariantId`, `components`, `items`; gửi mảng rỗng để xóa hết dòng tương ứng. Thao tác review dùng `status` và `note`; yêu cầu đã được order sử dụng không thể xóa.

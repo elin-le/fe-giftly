@@ -9,11 +9,12 @@ interface ProductGridProps {
   error: string | null
   onQuickAdd: (product: Product) => void
   onRetry: () => void
+  isHot?: boolean
 }
 
 const GRID_CLASS = 'grid grid-cols-1 gap-5 min-[480px]:grid-cols-2 lg:grid-cols-3'
 
-export function ProductGrid({ products, isLoading, error, onQuickAdd, onRetry }: ProductGridProps) {
+export function ProductGrid({ products, isLoading, error, onQuickAdd, onRetry, isHot = false }: ProductGridProps) {
   if (error) {
     return (
       <div role="alert" className="grid place-items-center gap-3 rounded-card border border-danger/40 p-10 text-center">
@@ -57,7 +58,7 @@ export function ProductGrid({ products, isLoading, error, onQuickAdd, onRetry }:
           className="h-full"
           variants={{ hidden: { opacity: 0, y: 20 }, show: { opacity: 1, y: 0 } }}
         >
-          <ProductCard product={product} onQuickAdd={onQuickAdd} />
+          <ProductCard product={product} onQuickAdd={onQuickAdd} isHot={isHot} />
         </motion.div>
       ))}
     </motion.div>
