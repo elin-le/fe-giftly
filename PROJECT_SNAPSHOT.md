@@ -3,8 +3,10 @@
 > Tự động sinh bởi `scripts/snapshot.sh`. **Không sửa tay** — chạy lại `npm run snapshot` khi cần.
 > Nguyên tắc làm việc: xem `AGENTS.md`.
 
-- Thời điểm tạo: 2026-11-27 21:29:24 +0700
-- Git: chưa khởi tạo repository
+- Thời điểm tạo: 2026-11-28 15:21:16 +0700
+- Git branch: `main`
+- Commit gần nhất: `434c41f feat: finished development, keep modifying`
+- File đang thay đổi chưa commit: 59
 
 ## Stack & phiên bản
 
@@ -98,6 +100,7 @@ scripts
 src
   api
     be
+      adminGiftBoxRequestMapper.ts
       adminStats.ts
       bundleMapper.ts
       cartMapper.ts
@@ -138,6 +141,10 @@ src
     router.tsx
   assets
     gift-box.png
+    home-delivery.svg
+    home-gift.svg
+    home-hero-night.svg
+    home-letter.svg
   components
     layout
       ContactLinks.test.tsx
@@ -178,8 +185,8 @@ src
       types.ts
     admin
       analytics
+        AnalyticsPage.test.tsx
         AnalyticsPage.tsx
-        CustomerAndGiftBoxPanels.tsx
         types.ts
       api
         adminApi.ts
@@ -205,10 +212,15 @@ src
         LowStockList.tsx
         RecentOrders.tsx
       gift-box-requests
+        GiftBoxRequestFormDialog.test.tsx
+        GiftBoxRequestFormDialog.tsx
+        GiftBoxRequestLines.tsx
         GiftBoxRequestsPage.test.tsx
         GiftBoxRequestsPage.tsx
+        GiftBoxVariantRow.tsx
         RejectDialog.tsx
         RequestDetail.tsx
+        giftBoxRequestFormRules.ts
         requestRules.test.ts
         requestRules.ts
       hooks
@@ -219,6 +231,7 @@ src
         AdminLayout.tsx
       management
         CategoriesPage.tsx
+        CategoryFormDialog.test.tsx
         CategoryFormDialog.tsx
         CustomersAndReviewsPages.test.tsx
         CustomersPage.tsx
@@ -388,10 +401,14 @@ src
       HomePage.tsx
       NotFoundPage.tsx
       components
+        CategoryShowcase.test.tsx
         CategoryShowcase.tsx
+        HomeHero.test.tsx
         HomeHero.tsx
         HotProducts.tsx
         SectionHeading.tsx
+        StoreIntroCarousel.test.tsx
+        StoreIntroCarousel.tsx
     orders
       api
         ordersApi.ts
@@ -522,20 +539,20 @@ L93            { path: 'orders', element: <Suspense fallback={null}><AdminOrders
 | Feature | Source | Test | Store | Có pages |
 |---|---|---|---|---|
 | `addresses` | 7 | 3 | — | không |
-| `admin` | 59 | 16 | — | không |
+| `admin` | 62 | 19 | — | không |
 | `auth` | 13 | 7 | — | có |
 | `cart` | 12 | 7 | cartStore.ts | có |
 | `checkout` | 6 | 1 | — | có |
 | `gift-builder` | 35 | 18 | giftBuilderStore.ts | có |
-| `home` | 6 | 1 | — | không |
+| `home` | 7 | 4 | — | không |
 | `orders` | 12 | 3 | — | có |
 | `products` | 28 | 13 | — | có |
 
 ## Thống kê
 
-- File mã nguồn (không tính test): 233
-- File test: 88
-- Số dòng mã nguồn: 12887
+- File mã nguồn (không tính test): 238
+- File test: 94
+- Số dòng mã nguồn: 13637
 
 **File nguồn chưa có test đi kèm** (logic nên có test):
 
@@ -570,8 +587,8 @@ VITE_CLOUDINARY_UPLOAD_PRESET=
 
 | File | Số dòng |
 |---|---|
-| `docs/api/api-specification.md` | 311 |
-| `docs/api/backend-integration.md` | 70 |
+| `docs/api/api-specification.md` | 329 |
+| `docs/api/backend-integration.md` | 75 |
 | `docs/architecture/database-design.md` | 108 |
 | `docs/architecture/diagrams/checkout-flow.md` | 59 |
 | `docs/architecture/system-architecture.md` | 101 |

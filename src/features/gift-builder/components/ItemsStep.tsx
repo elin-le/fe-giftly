@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { QuantityStepper } from '@/components/ui/quantity-stepper'
-import { ProductImage } from '@/features/products/components/ProductImage'
 import type { Category } from '@/features/products/types'
 import { formatCurrency } from '@/lib/format'
 import type { VariantEntry } from '../catalog'
@@ -8,9 +7,10 @@ import { filterCatalogEntries } from '../catalogFiltering'
 import { getCatalogPage } from '../catalogPagination'
 import { getItemQuantity, getMaxItemQuantity } from '../giftBox'
 import type { GiftBoxDraft } from '../types'
+import { BuilderEntryCard } from './BuilderEntryCard'
 import { CatalogFilters } from './CatalogFilters'
-import { FitMeter } from './FitMeter'
 import { CatalogPagination } from './CatalogPagination'
+import { FitMeter } from './FitMeter'
 
 interface ItemsStepProps {
   items: VariantEntry[]
@@ -49,7 +49,7 @@ export function ItemsStep({ items, categories, draft, onQuantityChange }: ItemsS
       ) : filteredItems.length === 0 ? (
         <p className="py-10 text-center text-muted-foreground">Không tìm thấy món phù hợp.</p>
       ) : (
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <ul className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-3">
           {visibleItems.map((entry) => {
             const { product, variant, label } = entry
             const quantity = getItemQuantity(draft, variant.id)
@@ -58,28 +58,25 @@ export function ItemsStep({ items, categories, draft, onQuantityChange }: ItemsS
             const name = label ? `${product.name} (${label})` : product.name
 
             return (
-              <li key={variant.id} className="flex min-w-0 items-center gap-3 rounded-card border border-border bg-surface p-3">
-                <div aria-hidden="true" className="w-16 shrink-0 overflow-hidden rounded-2xl">
-                  <ProductImage product={product} variantId={variant.id} />
-                </div>
-                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="truncate font-semibold">{product.name}</span>
-                  {label && <span className="truncate text-sm text-muted-foreground">{label}</span>}
-                  <span className="text-sm text-muted-foreground">{formatCurrency(variant.price)}</span>
-                  {variant.policy?.returnPolicy === 'NO_RETURN' && <span className="text-xs text-danger">Không đổi trả</span>}
-                  {(variant.policy?.advancePaymentPercent ?? 0) > 0 && (
-                    <span className="text-xs text-warning">Đặt cọc {variant.policy?.advancePaymentPercent}%</span>
-                  )}
-                  {isCapacityLimited && (
-                    <span role="status" className="text-xs text-warning">
-                      {quantity === 0
-                        ? 'Món này vượt sức chứa cho phép của hộp đã chọn.'
-                        : 'Không thể tăng thêm vì món này sẽ vượt giới hạn sức chứa của hộp.'}
-                    </span>
-                  )}
-                </div>
-                <QuantityStepper value={quantity} max={maxQuantity} label={name} onChange={(next) => onQuantityChange(entry, next)} />
-              </li>
+              <BuilderEntryCard
+                key={variant.id}
+                entry={entry}
+                isSelected={quantity > 0}
+                action={
+                  <>
+                    <span className="text-sm font-bold md:text-base">{formatCurrency(variant.price)}</span>
+                    <QuantityStepper value={quantity} max={maxQuantity} label={name} onChange={(next) => onQuantityChange(entry, next)} />
+                  </>
+                }
+              >
+                {variant.policy?.returnPolicy === 'NO_RETURN' && <span className="text-xs text-danger">Không đổi trả</span>}
+                {(variant.policy?.advancePaymentPercent ?? 0) > 0 && <span className="text-xs text-warning">Đặt cọc {variant.policy?.advancePaymentPercent}%</span>}
+                {isCapacityLimited && (
+                  <span role="status" className="text-xs text-warning">
+                    {quantity === 0 ? 'Món này vượt sức chứa cho phép của hộp đã chọn.' : 'Không thể tăng thêm vì món này sẽ vượt giới hạn sức chứa của hộp.'}
+                  </span>
+                )}
+              </BuilderEntryCard>
             )
           })}
         </ul>

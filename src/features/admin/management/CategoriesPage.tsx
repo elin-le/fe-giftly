@@ -2,6 +2,7 @@ import AddIcon from '@mui/icons-material/Add'
 import DeleteIcon from '@mui/icons-material/DeleteOutlined'
 import EditIcon from '@mui/icons-material/EditOutlined'
 import Alert from '@mui/material/Alert'
+import Avatar from '@mui/material/Avatar'
 import Button from '@mui/material/Button'
 import IconButton from '@mui/material/IconButton'
 import Stack from '@mui/material/Stack'
@@ -53,6 +54,7 @@ export function CategoriesPage() {
         isLoading={categories.isLoading}
         getKey={(c) => c.id}
         columns={[
+          { header: 'Ảnh', align: 'center', render: (c) => <Avatar src={c.image?.secureUrl ?? undefined} alt={c.name} variant="rounded" sx={{ width: 48, height: 40 }} /> },
           { header: 'Tên danh mục', render: (c) => <Typography sx={{ fontWeight: 700 }}>{c.name}</Typography> },
           { header: 'Mô tả', render: (c) => c.description ?? '—' },
           { header: 'Sản phẩm', align: 'center', render: (c) => <Typography sx={{ fontWeight: 800, color: 'primary.main' }}>{countOf(c.id)}</Typography> },
@@ -64,7 +66,15 @@ export function CategoriesPage() {
           ) },
         ]}
       />
-      <CategoryFormDialog open={formTarget !== null} category={formTarget?.mode === 'edit' ? formTarget.category : undefined} others={(categories.data ?? []).filter((c) => formTarget?.mode !== 'edit' || c.id !== formTarget.category.id)} isSaving={isBusy} onSubmit={save} onClose={() => setFormTarget(null)} />
+      <CategoryFormDialog
+        key={formTarget?.mode === 'edit' ? formTarget.category.id : formTarget?.mode ?? 'closed'}
+        open={formTarget !== null}
+        category={formTarget?.mode === 'edit' ? formTarget.category : undefined}
+        others={(categories.data ?? []).filter((c) => formTarget?.mode !== 'edit' || c.id !== formTarget.category.id)}
+        isSaving={isBusy}
+        onSubmit={save}
+        onClose={() => setFormTarget(null)}
+      />
       <ConfirmDialog open={deleteTarget !== null} title="Xoá danh mục?" message={`Danh mục “${deleteTarget?.name ?? ''}” sẽ bị xoá. Danh mục đang có sản phẩm không thể xoá.`} confirmLabel="Xoá" isBusy={isBusy} onConfirm={remove} onCancel={() => setDeleteTarget(null)} />
     </Stack>
   )

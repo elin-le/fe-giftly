@@ -5,6 +5,7 @@ import { mapCart, type BeCart } from '../cartMapper'
 import { indexVariants, loadCatalog } from '../catalogIndex'
 import { mapGiftBox, toBeGiftBoxBody, type BeGiftBox } from '../giftBoxMapper'
 import { fetchAllCursor, fetchAllPages, type Ctx } from '../http'
+import { mapAdminGiftBoxRequest, type BeAdminGiftBoxRequest } from '../adminGiftBoxRequestMapper'
 import type { Order, PaymentMethod } from '@/features/orders/types'
 import { mapAddress, mapOrder, type BeAddress, type BeOrder } from '../orderMapper'
 import { mapPayment, type BePayment } from '../paymentMapper'
@@ -28,10 +29,11 @@ function addItem(ctx: Ctx): Promise<Cart> {
   return cartOf(ctx, { method: 'post', url: '/cart/items', data: { productVariantId: payload.productVariantId, quantity: payload.quantity } })
 }
 
-const withPayments = (ctx: Ctx) => async (order: Order): Promise<Order> => ({
-  ...order,
-  payments: await ctx.call<BePayment[]>({ method: 'get', url: `/payments/order/${order.id}` }).then((list) => list.map(mapPayment), () => []),
-})
+const withPayments = (ctx: Ctx) => async (order: Order): Promise<Order> => {
+  if (order.payments.length > 0) return order
+  const payments = await ctx.call<BePayment[]>({ method: 'get', url: `/payments/order/${order.id}` })
+  return { ...order, payments: payments.map(mapPayment) }
+}
 
 async function myOrders(ctx: Ctx): Promise<Order[]> {
   const orders = (await fetchAllCursor<BeOrder>(ctx, '/orders', 'orders')).map((order) => mapOrder(order, owner()))
@@ -44,6 +46,44 @@ async function placeOrder(ctx: Ctx): Promise<Order> {
   const order = mapOrder(await ctx.call<BeOrder>({ method: 'post', url: '/orders', data: { addressId } }), owner())
   const payment = await ctx.call<BePayment>({ method: 'post', url: '/payments', data: { orderId: order.id, paymentMethod } })
   return { ...order, payments: [mapPayment(payment)] }
+}
+
+async function adminGiftBoxRequests(ctx: Ctx) {
+  const params: Record<string, unknown> = {
+    page: ctx.params.page ?? 0,
+    size: ctx.params.size ?? 20,
+  }
+  if (typeof ctx.params.status === 'string') params.status = ctx.params.status
+  const [page, catalog] = await Promise.all([
+    ctx.call<{
+      content: BeAdminGiftBoxRequest[]
+      page: number
+      size: number
+      totalElements: number
+      totalPages: number
+      first: boolean
+      last: boolean
+    }>({
+      method: 'get',
+      url: '/admin/gift-box-requests',
+      params,
+    }),
+    loadCatalog(ctx),
+  ])
+  const variants = indexVariants(catalog)
+  return { ...page, content: page.content.map((request) => mapAdminGiftBoxRequest(request, variants)) }
+}
+
+async function mutateAdminGiftBoxRequest(ctx: Ctx, id: string | undefined, method: 'get' | 'post' | 'put' | 'patch') {
+  const [raw, catalog] = await Promise.all([
+    ctx.call<BeAdminGiftBoxRequest>({
+      method,
+      url: method === 'post' ? '/admin/gift-box-requests' : `/admin/gift-box-requests/${id}${method === 'patch' ? '/review' : ''}`,
+      ...(method !== 'get' && { data: ctx.body }),
+    }),
+    loadCatalog(ctx),
+  ])
+  return mapAdminGiftBoxRequest(raw, indexVariants(catalog))
 }
 
 const addresses = async (ctx: Ctx): Promise<Address[]> => (await ctx.call<BeAddress[]>({ method: 'get', url: '/addresses' })).map(mapAddress)
@@ -118,6 +158,10 @@ export const commerceRoutes: Route[] = [
       return mapOrder(order, owner())
     },
   },
-  { method: 'get', pattern: /^\/admin\/gift-box-requests$/, handler: () => notSupported('xem yêu cầu hộp quà tùy chỉnh') },
-  { method: 'patch', pattern: /^\/admin\/gift-box-requests\/([^/]+)$/, handler: () => notSupported('duyệt hộp quà tùy chỉnh') },
+  { method: 'get', pattern: /^\/admin\/gift-box-requests$/, handler: adminGiftBoxRequests },
+  { method: 'post', pattern: /^\/admin\/gift-box-requests$/, handler: (ctx) => mutateAdminGiftBoxRequest(ctx, undefined, 'post') },
+  { method: 'get', pattern: /^\/admin\/gift-box-requests\/([^/]+)$/, handler: (ctx, match) => mutateAdminGiftBoxRequest(ctx, match[1], 'get') },
+  { method: 'put', pattern: /^\/admin\/gift-box-requests\/([^/]+)$/, handler: (ctx, match) => mutateAdminGiftBoxRequest(ctx, match[1], 'put') },
+  { method: 'patch', pattern: /^\/admin\/gift-box-requests\/([^/]+)\/review$/, handler: (ctx, match) => mutateAdminGiftBoxRequest(ctx, match[1], 'patch') },
+  { method: 'delete', pattern: /^\/admin\/gift-box-requests\/([^/]+)$/, handler: (ctx, match) => ctx.call({ method: 'delete', url: `/admin/gift-box-requests/${match[1]}` }).then(() => ({})) },
 ]

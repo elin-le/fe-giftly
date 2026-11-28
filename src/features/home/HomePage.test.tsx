@@ -17,6 +17,7 @@ describe('HomePage', () => {
     render(<MemoryRouter><HomePage /></MemoryRouter>)
     expect(await screen.findByRole('link', { name: /Sinh nhật/ })).toHaveAttribute('href', '/products?categoryId=c1')
     expect(await screen.findByText('Nến thơm Hoa Nhài')).toBeInTheDocument()
+    expect(await screen.findByText('HOT THÁNG NÀY')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Zalo 0839003848/ })).toBeInTheDocument()
   })
 

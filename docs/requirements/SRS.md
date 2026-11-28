@@ -66,7 +66,7 @@ Cột **FE** thể hiện trạng thái phía frontend hiện tại (dùng mock 
 | FR-24 | Quản lý khách hàng (tìm kiếm, chi tiêu, khoá/mở khoá) và đánh giá (phân trang theo BE, xem ảnh đính kèm, xoá có xác nhận) | Trung bình | ✅ |
 | FR-25 | Dashboard (KPI, doanh thu, cảnh báo cần xử lý) và Analytics (sản phẩm bán chạy, doanh thu theo danh mục, khách VIP, hộp tùy chỉnh) | Trung bình | ✅ |
 | FR-26 | Danh sách sản phẩm dạng **cha → biến thể** (bấm hàng cha để xem biến thể đầy đủ thuộc tính), hàng xen kẽ màu, giá in đậm; thêm ảnh bằng **URL hoặc tải từ thiết bị** | Cao | ✅ |
-| FR-27 | Trang **Yêu cầu hộp quà**: hộp tùy chỉnh vượt kích thước trong dung sai được làm nổi bật; admin xem khách/đơn, liên hệ (Zalo), duyệt, yêu cầu chỉnh sửa hoặc từ chối kèm lý do | Cao | ⚠️ BE chưa có endpoint danh sách/phân trang và duyệt |
+| FR-27 | Trang **Yêu cầu hộp quà**: admin lọc/phân trang yêu cầu, xem cấu hình và khách/đơn liên quan, duyệt, yêu cầu chỉnh sửa hoặc từ chối kèm lý do; có thể tạo, sửa và xóa yêu cầu theo quyền BE | Cao | ✅ API admin gift-box requests |
 
 ### 2.4 Quy tắc nghiệp vụ
 - **Tồn kho theo biến thể**: không cho thêm vào giỏ / đặt quá số lượng tồn; biến thể hết hàng hoặc ngừng bán không được mua. Backend **phải** kiểm tra lại khi tạo đơn (FE chỉ là lớp hỗ trợ). Phụ kiện miễn phí vẫn trừ kho; set quà trừ kho của set (đã lắp sẵn) và các lựa chọn thêm, không trừ lại thành phần cố định.

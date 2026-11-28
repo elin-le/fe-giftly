@@ -4,14 +4,14 @@ import { ensureObject } from '@/api/ensureObject'
 import type { UserStatus } from '@/features/auth/types'
 import type { Category } from '@/features/products/types'
 import type { PageResponse } from '@/features/orders/types'
-import type { AnalyticsStats, DashboardStats } from '../analytics/types'
+import type { AdminAnalytics, DashboardStats } from '../analytics/types'
 import type { AdminCustomer, AdminReview, CategoryInput } from '../management/types'
 
 export const adminApi = {
   dashboard: () => apiClient.get<unknown>('/admin/dashboard').then((res) => ensureObject<DashboardStats>(res.data, ['kpis', 'revenueByDay'])),
 
-  analytics: (days: number) =>
-    apiClient.get<unknown>('/admin/analytics', { params: { days } }).then((res) => ensureObject<AnalyticsStats>(res.data, ['revenueByDay', 'topProducts'])),
+  analytics: (from: string, to: string) =>
+    apiClient.get<unknown>('/admin/analytics', { params: { from, to } }).then((res) => ensureObject<AdminAnalytics>(res.data, ['overview', 'dailyRevenue'])),
 
   createCategory: (input: CategoryInput) => apiClient.post<Category>('/categories', input).then((res) => res.data),
   updateCategory: (id: string, input: CategoryInput) => apiClient.put<Category>(`/categories/${id}`, input).then((res) => res.data),

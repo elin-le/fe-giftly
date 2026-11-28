@@ -104,8 +104,63 @@ describe('gateway: giỏ hàng, đơn, địa chỉ', () => {
     await expect(client.post('/cart/items', { giftBoxConfigId: 'g', quantity: 1 })).rejects.toMatchObject({ status: 501 })
   })
 
-  it('yêu cầu hộp custom admin: báo rõ endpoint BE chưa được hỗ trợ thay vì trả danh sách rỗng', async () => {
-    await expect(client.get('/admin/gift-box-requests')).rejects.toMatchObject({ status: 501 })
+  it('yêu cầu hộp quà admin: ánh xạ trang và CRUD/review theo API mới', async () => {
+    be.onGet('/products').reply(() => envelope({ products: [product('p1'), product('box')], nextCursor: null, hasMore: false }))
+    const request = {
+      id: 'r1',
+      customerId: 'u1',
+      customerEmail: 'lan@giftly.vn',
+      reviewStatus: 'PENDING',
+      reviewNote: null,
+      createdAt: '2026-11-28T10:00:00',
+      updatedAt: '2026-11-28T10:00:00',
+      configuration: {
+        id: 'cfg1',
+        boxProduct: { variantId: 'v-box', name: 'Hộp quà', sku: 'BOX-01', price: 50000, images: [] },
+        components: [],
+        items: [{ id: 'i1', variantId: 'v-p1', name: 'SP p1', sku: 'SKU', price: 100, quantity: 2, subtotal: 200 }],
+        totalPrice: 250,
+      },
+    }
+    be.onGet('/admin/gift-box-requests').reply((config) => {
+      expect(config.params).toEqual({ page: 0, size: 20, status: 'PENDING' })
+      return envelope({ content: [request], page: 0, size: 20, totalElements: 1, totalPages: 1, first: true, last: true })
+    })
+    be.onPost('/admin/gift-box-requests').reply((config) => {
+      expect(JSON.parse(String(config.data))).toEqual({
+        customerId: 'u1',
+        boxVariantId: 'v-box',
+        components: [{ productVariantId: 'v-p1' }],
+        items: [{ productVariantId: 'v-p1', quantity: 2 }],
+      })
+      return envelope(request)
+    })
+    be.onGet('/admin/gift-box-requests/r1').reply(() => envelope(request))
+    be.onPut('/admin/gift-box-requests/r1').reply((config) => {
+      expect(JSON.parse(String(config.data))).toEqual({ boxVariantId: 'v-box', components: [], items: [] })
+      return envelope(request)
+    })
+    be.onPatch('/admin/gift-box-requests/r1/review').reply((config) => {
+      expect(JSON.parse(String(config.data))).toEqual({ status: 'REVISION_REQUIRED', note: 'Đổi hộp lớn hơn' })
+      return envelope(request)
+    })
+    be.onDelete('/admin/gift-box-requests/r1').reply(() => envelope(null))
+
+    const listed = await client.get('/admin/gift-box-requests', { params: { page: 0, size: 20, status: 'PENDING' } })
+    expect(listed.data).toMatchObject({
+      totalElements: 1,
+      content: [{ id: 'r1', customer: { id: 'u1', fullName: 'lan' }, view: { reviewStatus: 'PENDING', price: 250 } }],
+    })
+    await client.post('/admin/gift-box-requests', {
+      customerId: 'u1',
+      boxVariantId: 'v-box',
+      components: [{ productVariantId: 'v-p1' }],
+      items: [{ productVariantId: 'v-p1', quantity: 2 }],
+    })
+    await client.get('/admin/gift-box-requests/r1')
+    await client.put('/admin/gift-box-requests/r1', { boxVariantId: 'v-box', components: [], items: [] })
+    await client.patch('/admin/gift-box-requests/r1/review', { status: 'REVISION_REQUIRED', note: 'Đổi hộp lớn hơn' })
+    await client.delete('/admin/gift-box-requests/r1')
   })
 
   it('mua hộp custom gọi endpoint độc lập và map snapshot thành phần đơn hàng', async () => {
@@ -235,12 +290,12 @@ describe('gateway: giỏ hàng, đơn, địa chỉ', () => {
     expect(data).toMatchObject({ orderNumber: 'ORD-1', items: [{ itemNameSnapshot: 'SP' }], payments: [{ checkoutUrl: '/pay' }] })
   })
 
-  it('mọi phương thức thanh toán BE liệt kê đều được gửi đi (vd. BANK_TRANSFER)', async () => {
+  it('chỉ gửi phương thức thanh toán BE chấp nhận (ZALOPAY)', async () => {
     be.onPost('/orders').reply(() => envelope({ id: 'o1', orderNumber: 'ORD-1', subtotal: 1, shippingFee: 0, totalAmount: 1, status: 'PENDING_CONFIRMATION', orderedAt: '2026-01-01T00:00:00', address: { id: 'a', recipientName: 'R', phone: '1', addressLine: 'L' }, items: [] }))
-    be.onPost('/payments').reply(() => envelope({ id: 'p', orderId: 'o1', paymentMethod: 'BANK_TRANSFER', paymentStatus: 'PENDING', paymentStage: 'FULL_PAYMENT', amount: 1, paidAt: null, checkoutUrl: null }))
-    const { data } = await client.post('/orders', { addressId: 'a', paymentMethod: 'BANK_TRANSFER' })
-    expect(JSON.parse(be.history.post[1]!.data as string)).toEqual({ orderId: 'o1', paymentMethod: 'BANK_TRANSFER' })
-    expect(data.payments[0].paymentMethod).toBe('BANK_TRANSFER')
+    be.onPost('/payments').reply(() => envelope({ id: 'p', orderId: 'o1', paymentMethod: 'ZALOPAY', paymentStatus: 'PENDING', paymentStage: 'FULL_PAYMENT', amount: 1, paidAt: null, checkoutUrl: null }))
+    const { data } = await client.post('/orders', { addressId: 'a', paymentMethod: 'ZALOPAY' })
+    expect(JSON.parse(be.history.post[1]!.data as string)).toEqual({ orderId: 'o1', paymentMethod: 'ZALOPAY' })
+    expect(data.payments[0].paymentMethod).toBe('ZALOPAY')
   })
 
   it('địa chỉ: đọc từ /addresses, giữ isDefault', async () => {
@@ -263,6 +318,51 @@ describe('gateway: refresh, phân trang admin, tạo sản phẩm', () => {
     be.onGet('/admin/orders').reply(() => envelope({ content: [], totalPages: 1 }))
     const { data } = await client.get('/admin/customers')
     expect(data).toHaveLength(2)
+  })
+
+  it('ánh xạ tiền cọc và các khoản thanh toán trong response đơn admin', async () => {
+    be.onGet('/admin/orders').reply(() => envelope({
+      content: [{
+        id: 'o1',
+        userId: 'u1',
+        userEmail: 'a@example.com',
+        userFullName: 'An',
+        orderNumber: 'GFT-1',
+        subtotal: 100,
+        shippingFee: 20,
+        totalAmount: 120,
+        requiredAdvanceAmount: 50,
+        status: 'PENDING_CONFIRMATION',
+        orderedAt: '2026-01-01T00:00:00',
+        address: { id: 'a1', recipientName: 'An', phone: '0900000000', addressLine: 'Lê Lợi' },
+        items: [],
+        payments: [{ id: 'pay1', orderId: 'o1', paymentMethod: 'ZALOPAY', paymentStatus: 'PAID', paymentStage: 'ADVANCE_PAYMENT', amount: 50, paidAt: '2026-01-01T01:00:00', checkoutUrl: null }],
+      }],
+      totalPages: 1,
+    }))
+
+    const { data } = await client.get('/orders')
+    expect(data[0]).toMatchObject({
+      requiredAdvanceAmount: 50,
+      payments: [{ paymentMethod: 'ZALOPAY', paymentStatus: 'PAID', amount: 50 }],
+    })
+  })
+
+  it('lấy analytics theo from/to từ hai endpoint chính thức của BE', async () => {
+    be.onGet('/admin/analytics/overview').reply((config) => {
+      expect(config.params).toEqual({ from: '2026-11-01', to: '2026-11-28' })
+      return envelope({ from: '2026-11-01', to: '2026-11-28', totalRevenue: 500, averageOrderValue: 250, paidOrderCount: 2, totalOrderCount: 4, customerCount: 3 })
+    })
+    be.onGet('/admin/analytics/revenue/daily').reply((config) => {
+      expect(config.params).toEqual({ from: '2026-11-01', to: '2026-11-28' })
+      return envelope([{ date: '2026-11-01', revenue: 500, paymentCount: 2, paidOrderCount: 2 }])
+    })
+
+    const { data } = await client.get('/admin/analytics', { params: { from: '2026-11-01', to: '2026-11-28' } })
+    expect(data).toMatchObject({
+      overview: { totalRevenue: 500, averageOrderValue: 250, paidOrderCount: 2, totalOrderCount: 4, customerCount: 3 },
+      dailyRevenue: [{ date: '2026-11-01', paymentCount: 2 }],
+    })
   })
 
   const variant = { sku: 'SKU', price: 50000, stockQuantity: 5, status: 'AVAILABLE', optionValueIds: [], dimensions: { length: 3, width: 2, height: 1, unit: 'CM' }, weight: { value: 1, unit: 'KG' }, policy: { isPerishable: false, shelfLifeHours: null, returnPolicy: 'RETURNABLE', advancePaymentPercent: null }, giftBoxDetail: null, bundle: null }

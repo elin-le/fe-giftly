@@ -433,15 +433,15 @@ export const seedOrders: Order[] = [
     subtotal: 900000, shippingFee: 30000, totalAmount: 930000, requiredAdvanceAmount: 450000,
     status: 'PENDING_CONFIRMATION', orderedAt: '2026-11-10T09:15:00.000Z', items: [pinkSet],
     payments: [
-      { id: seedId(8, 1), paymentMethod: 'BANK_TRANSFER', paymentStatus: 'PENDING', paymentStage: 'ADVANCE_PAYMENT', amount: 450000, paidAt: null },
-      { id: seedId(8, 2), paymentMethod: 'BANK_TRANSFER', paymentStatus: 'PENDING', paymentStage: 'REMAINING_PAYMENT', amount: 480000, paidAt: null },
+      { id: seedId(8, 1), paymentMethod: 'ZALOPAY', paymentStatus: 'PENDING', paymentStage: 'ADVANCE_PAYMENT', amount: 450000, paidAt: null },
+      { id: seedId(8, 2), paymentMethod: 'ZALOPAY', paymentStatus: 'PENDING', paymentStage: 'REMAINING_PAYMENT', amount: 480000, paidAt: null },
     ],
   },
   {
     id: seedId(6, 2), userId: USER_IDS.customer, customer, address: officeAddress, orderNumber: 'GFT-0002',
     subtotal: 425000, shippingFee: 30000, totalAmount: 455000, requiredAdvanceAmount: null,
     status: 'SHIPPING', orderedAt: '2026-11-08T14:40:00.000Z', items: [customBox],
-    payments: [{ id: seedId(8, 3), paymentMethod: 'BANK_TRANSFER', paymentStatus: 'PAID', paymentStage: 'FULL_PAYMENT', amount: 455000, paidAt: '2026-11-08T14:45:00.000Z' }],
+    payments: [{ id: seedId(8, 3), paymentMethod: 'ZALOPAY', paymentStatus: 'PAID', paymentStage: 'FULL_PAYMENT', amount: 455000, paidAt: '2026-11-08T14:45:00.000Z' }],
   },
   {
     id: seedId(6, 3), userId: USER_IDS.customer, customer, address: homeAddress, orderNumber: 'GFT-0003',

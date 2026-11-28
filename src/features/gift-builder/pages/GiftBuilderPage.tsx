@@ -1,8 +1,9 @@
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
-import { useState } from 'react'
+import { useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
+import { formatCurrency } from '@/lib/format'
 import { BoxPreview } from '../components/BoxPreview'
 import { BoxStep } from '../components/BoxStep'
 import { BuilderStepper } from '../components/BuilderStepper'
@@ -10,6 +11,7 @@ import { ItemsStep } from '../components/ItemsStep'
 import { DecorStep } from '../components/DecorStep'
 import { ReviewStep } from '../components/ReviewStep'
 import { BUILDER_STEPS, getMaxReachableIndex } from '../builderSteps'
+import { calcGiftBoxTotal, countItems } from '../giftBox'
 import { useGiftBuilderStore } from '../giftBuilderStore'
 import { usePurchaseGiftBox } from '../hooks/usePurchaseGiftBox'
 import { useBuilderCatalog } from '../hooks/useBuilderCatalog'
@@ -25,13 +27,26 @@ export function GiftBuilderPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const purchase = usePurchaseGiftBox()
   const edit = useEditGiftBox(catalog)
-  const [requestedIndex, setRequestedIndex] = useState(() => (draft.box ? 1 : 0))
   const showDraftOverview = searchParams.get('draft') === '1' && (draft.box !== null || draft.items.length > 0)
 
+  // Bước nằm trên URL (`?step=items`) để khi xem chi tiết một sản phẩm rồi bấm quay lại, khách về đúng bước đang làm.
+  const stepFromUrl = BUILDER_STEPS.findIndex((candidate) => candidate.id === searchParams.get('step'))
+  const requestedIndex = stepFromUrl >= 0 ? stepFromUrl : draft.box ? 1 : 0
   const maxReachable = getMaxReachableIndex(draft)
   // Bản nháp có thể đổi (vd. bỏ hết món) nên luôn kẹp bước hiện tại trong phạm vi cho phép.
   const stepIndex = Math.min(requestedIndex, maxReachable)
   const step = BUILDER_STEPS[stepIndex]?.id ?? 'box'
+
+  const goToStep = (index: number) => {
+    const next = new URLSearchParams(searchParams)
+    next.set('step', BUILDER_STEPS[index]?.id ?? 'box')
+    setSearchParams(next)
+  }
+
+  // Đổi bước thì cuộn lên đầu; khi quay lại từ trang chi tiết, trình duyệt tự khôi phục vị trí cuộn nên không ép cuộn lần đầu.
+  useEffect(() => {
+    if (step !== 'box' || searchParams.has('step')) window.scrollTo({ top: 0, behavior: 'smooth' })
+  }, [step]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (showDraftOverview) {
     const continueDesign = () => {
@@ -51,16 +66,21 @@ export function GiftBuilderPage() {
     )
   }
 
+  const itemCount = countItems(draft.items)
+
   return (
     <section className="flex flex-col gap-8">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-3xl font-bold md:text-4xl">{edit.isEditing ? 'Chỉnh sửa hộp quà' : 'Tự thiết kế hộp quà'}</h1>
-        <p className="text-muted-foreground">Chọn hộp, món quà, phụ kiện đóng gói, thiệp và lời chúc — hộp quà của riêng bạn.</p>
+      <header className="relative overflow-hidden rounded-card border border-border bg-accent-soft px-6 py-8 text-accent-foreground md:px-10">
+        <motion.span aria-hidden className="absolute -right-10 -top-10 size-40 rounded-full bg-accent/40 blur-2xl" animate={{ scale: [1, 1.15, 1] }} transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }} />
+        <div className="relative flex flex-col gap-2">
+          <h1 className="text-3xl font-bold md:text-4xl">{edit.isEditing ? 'Chỉnh sửa hộp quà' : 'Tự thiết kế hộp quà'}</h1>
+          <p className="max-w-2xl opacity-80">Chọn hộp, món quà, phụ kiện đóng gói, thiệp và lời chúc — hộp quà của riêng bạn. Bấm vào một sản phẩm để xem chi tiết, rồi quay lại là bản thiết kế vẫn còn nguyên.</p>
+        </div>
       </header>
 
       {edit.isEditing && <EditBanner view={edit.view} error={edit.error} />}
 
-      <BuilderStepper currentIndex={stepIndex} maxReachableIndex={maxReachable} onSelect={setRequestedIndex} />
+      <BuilderStepper currentIndex={stepIndex} maxReachableIndex={maxReachable} onSelect={goToStep} />
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex flex-col gap-8 lg:order-first">
@@ -107,19 +127,26 @@ export function GiftBuilderPage() {
             </AnimatePresence>
           )}
 
-          <div className="flex justify-between gap-3">
-            <Button variant="outline" disabled={stepIndex === 0} onClick={() => setRequestedIndex(stepIndex - 1)}>
+          {/* Thanh điều hướng dính đáy trên điện thoại (trên dock): luôn thấy tổng tiền và nút sang bước kế. */}
+          <div className="sticky bottom-24 z-20 flex items-center justify-between gap-3 rounded-full border border-border bg-surface/90 p-2 shadow-pop backdrop-blur lg:static lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none lg:backdrop-blur-none">
+            <Button variant="outline" disabled={stepIndex === 0} onClick={() => goToStep(stepIndex - 1)}>
               <ArrowLeft /> Quay lại
             </Button>
-            {stepIndex < BUILDER_STEPS.length - 1 && (
-              <Button disabled={stepIndex + 1 > maxReachable} onClick={() => setRequestedIndex(stepIndex + 1)}>
+            <p className="min-w-0 text-center text-sm lg:hidden" aria-live="polite">
+              <span className="block text-xs text-muted-foreground">{draft.box ? `${itemCount} món` : 'Chưa chọn hộp'}</span>
+              <span className="font-bold">{draft.box ? formatCurrency(calcGiftBoxTotal(draft)) : '—'}</span>
+            </p>
+            {stepIndex < BUILDER_STEPS.length - 1 ? (
+              <Button disabled={stepIndex + 1 > maxReachable} onClick={() => goToStep(stepIndex + 1)}>
                 Tiếp tục <ArrowRight />
               </Button>
+            ) : (
+              <span className="w-24 lg:hidden" aria-hidden />
             )}
           </div>
         </div>
 
-        <aside className="order-first lg:sticky lg:top-24 lg:order-last lg:self-start">
+        <aside className="lg:sticky lg:top-24 lg:self-start">
           <BoxPreview draft={draft} />
         </aside>
       </div>

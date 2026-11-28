@@ -41,6 +41,8 @@ export function OrderItemList({ items, review }: OrderItemListProps) {
             </div>
 
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+              {item.skuSnapshot && <span className="text-muted-foreground">SKU: {item.skuSnapshot}</span>}
+              <span className="text-muted-foreground">Đơn giá: {formatCurrency(item.unitPrice)}</span>
               {isItemNoReturn(item) && <span className="text-danger">Không đổi trả</span>}
               {item.isPerishableSnapshot && <span className="text-warning">Hàng dễ hỏng{item.shelfLifeHoursSnapshot ? ` · dùng trong ${item.shelfLifeHoursSnapshot} giờ` : ''}</span>}
               {item.requiredAdvanceAmount !== null && item.advancePaymentPercentSnapshot !== null && (
@@ -57,12 +59,22 @@ export function OrderItemList({ items, review }: OrderItemListProps) {
                   lines={item.components.map((component) => {
                     const detail = variantText(component.variantSnapshot)
                     const name = detail ? `${component.productNameSnapshot} (${detail})` : component.productNameSnapshot
+                    const componentDetails = [
+                      component.skuSnapshot && `SKU: ${component.skuSnapshot}`,
+                      component.returnPolicySnapshot === 'NO_RETURN' && 'Không đổi trả',
+                      component.isPerishableSnapshot && `Hàng dễ hỏng${component.shelfLifeHoursSnapshot ? ` · dùng trong ${component.shelfLifeHoursSnapshot} giờ` : ''}`,
+                      component.advancePaymentPercentSnapshot !== null && component.advancePaymentPercentSnapshot !== undefined
+                        ? `Đặt cọc ${component.advancePaymentPercentSnapshot}%`
+                        : null,
+                    ].filter((value): value is string => typeof value === 'string')
                     return {
                       id: component.id,
                       role: component.componentRole,
                       name,
                       quantity: component.quantity,
                       isComplimentary: component.isComplimentary,
+                      unitPrice: component.unitPrice,
+                      details: componentDetails,
                       messageText: component.messageText,
                       messageRenderingMethod: component.messageRenderingMethod,
                       action:

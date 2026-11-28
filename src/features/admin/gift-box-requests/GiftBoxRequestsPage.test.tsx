@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { giftBoxApi } from '@/features/gift-builder/api/giftBoxApi'
 import type { GiftBoxLine, GiftBoxRequest, GiftBoxReviewDecision, GiftBoxReviewStatus } from '@/features/gift-builder/types'
@@ -22,22 +22,25 @@ const makeRequest = (reviewStatus: GiftBoxReviewStatus): GiftBoxRequest => ({
 })
 
 const STATUS_OF: Record<GiftBoxReviewDecision['decision'], GiftBoxReviewStatus> = { APPROVED: 'APPROVED', REJECTED: 'REJECTED', REVISION_REQUIRED: 'REVISION_REQUIRED' }
+const requestPage = (content: GiftBoxRequest[]) => ({
+  content, page: 0, size: 20, totalElements: content.length, totalPages: 1, first: true, last: true,
+})
 
 describe('GiftBoxRequestsPage', () => {
   beforeEach(() => {
     let current = makeRequest('PENDING')
-    vi.mocked(giftBoxApi.listRequests).mockImplementation(async () => [current])
+    vi.mocked(giftBoxApi.listRequests).mockImplementation(async () => requestPage([current]))
     vi.mocked(giftBoxApi.decide).mockImplementation(async (_id, decision) => {
       current = makeRequest(STATUS_OF[decision.decision])
       return current
     })
   })
 
-  it('hiện yêu cầu chờ duyệt kèm mức vượt, mở chi tiết thấy cách liên hệ khách', async () => {
+  it('hiện yêu cầu chờ duyệt, mở chi tiết thấy cách liên hệ khách', async () => {
     const user = userEvent.setup()
     render(<GiftBoxRequestsPage />)
     expect(await screen.findByText('Chờ duyệt')).toBeInTheDocument()
-    expect(screen.getByText(/1 yêu cầu đang chờ/)).toBeInTheDocument()
+    expect(screen.getByText(/1 yêu cầu · 1 đang chờ trên trang này/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Xem chi tiết' }))
     expect(await screen.findByText(/user@giftly.vn/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Duyệt' })).toBeInTheDocument()
@@ -49,7 +52,7 @@ describe('GiftBoxRequestsPage', () => {
     await user.click(await screen.findByRole('button', { name: 'Xem chi tiết' }))
     await user.click(await screen.findByRole('button', { name: 'Duyệt' }))
     expect(await screen.findByText('Đã duyệt')).toBeInTheDocument()
-    expect(screen.getByText(/Không có yêu cầu nào đang chờ/)).toBeInTheDocument()
+    expect(screen.getByText(/0 đang chờ trên trang này/)).toBeInTheDocument()
   })
 
   it('từ chối bắt buộc có lý do', async () => {
@@ -65,10 +68,32 @@ describe('GiftBoxRequestsPage', () => {
   })
 
   it('hiện lỗi API thay vì thông báo danh sách rỗng khi không tải được yêu cầu', async () => {
-    vi.mocked(giftBoxApi.listRequests).mockRejectedValueOnce(new Error('Endpoint chưa được hỗ trợ'))
+    vi.mocked(giftBoxApi.listRequests).mockRejectedValueOnce(new Error('Không tải được yêu cầu'))
     render(<GiftBoxRequestsPage />)
-    expect(await screen.findByText('Endpoint chưa được hỗ trợ')).toBeInTheDocument()
-    expect(screen.queryByText('Chưa có hộp quà nào vượt kích thước.')).not.toBeInTheDocument()
+    expect(await screen.findByText('Không tải được yêu cầu')).toBeInTheDocument()
+    expect(screen.queryByText('Chưa có yêu cầu hộp quà nào.')).not.toBeInTheDocument()
+  })
+
+  it('lọc theo trạng thái và tải trang được chọn từ BE', async () => {
+    vi.mocked(giftBoxApi.listRequests).mockImplementation(async ({ page, size, status }) => ({
+      content: [makeRequest(status ?? 'PENDING')],
+      page,
+      size,
+      totalElements: 21,
+      totalPages: 2,
+      first: page === 0,
+      last: page === 1,
+    }))
+    const user = userEvent.setup()
+    render(<GiftBoxRequestsPage />)
+    await waitFor(() => expect(giftBoxApi.listRequests).toHaveBeenCalledWith({ page: 0, size: 20 }))
+
+    await user.click(screen.getByRole('combobox', { name: 'Trạng thái' }))
+    await user.click(screen.getByRole('option', { name: 'Đã duyệt' }))
+    await waitFor(() => expect(giftBoxApi.listRequests).toHaveBeenLastCalledWith({ page: 0, size: 20, status: 'APPROVED' }))
+
+    await user.click(screen.getByRole('button', { name: 'Go to page 2' }))
+    await waitFor(() => expect(giftBoxApi.listRequests).toHaveBeenLastCalledWith({ page: 1, size: 20, status: 'APPROVED' }))
   })
 
   it('yêu cầu chỉnh sửa cũng bắt buộc có lý do và đổi trạng thái sang cần chỉnh lại', async () => {

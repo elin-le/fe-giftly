@@ -124,3 +124,23 @@ export interface GiftBoxReviewDecision {
   decision: 'APPROVED' | 'REJECTED' | 'REVISION_REQUIRED'
   note?: string
 }
+
+export interface GiftBoxRequestPage {
+  content: GiftBoxRequest[]
+  page: number
+  size: number
+  totalElements: number
+  totalPages: number
+  first: boolean
+  last: boolean
+}
+
+export interface AdminGiftBoxRequestConfigInput {
+  boxVariantId: string
+  components: Array<{ productVariantId: string }>
+  items: Array<{ productVariantId: string; quantity: number }>
+}
+
+export interface CreateAdminGiftBoxRequestInput extends AdminGiftBoxRequestConfigInput {
+  customerId: string
+}

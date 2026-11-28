@@ -23,7 +23,7 @@ export function AreaChart({ data }: { data: DailyPoint[] }) {
   return (
     <Box>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', color: 'text.secondary', fontSize: 12, mb: 0.5, minHeight: 20 }}>
-        <span>{active ? `${active.date} · ${active.orders} đơn` : `Cao nhất ${compactCurrency(max)}`}</span>
+        <span>{active ? `${active.date} · ${active.orders} đơn${active.paymentCount === undefined ? '' : ` · ${active.paymentCount} giao dịch`}` : `Cao nhất ${compactCurrency(max)}`}</span>
         <strong style={{ color: palette.primary.main }}>{active ? formatCurrency(active.revenue) : formatCurrency(total)}</strong>
       </Box>
       <svg

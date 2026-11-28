@@ -53,7 +53,7 @@ describe('CheckoutPage', () => {
     const actor = userEvent.setup()
     renderPage()
     await actor.click(await screen.findByRole('radio', { name: /văn phòng/ }))
-    await actor.click(screen.getByRole('radio', { name: /Chuyển khoản/ }))
+    await actor.click(screen.getByRole('radio', { name: /ZaloPay/ }))
     await actor.click(screen.getByRole('button', { name: 'Xem lại đơn hàng' }))
 
     const dialog = await screen.findByRole('dialog')
@@ -61,7 +61,7 @@ describe('CheckoutPage', () => {
     await actor.click(within(dialog).getByRole('button', { name: 'Xác nhận đặt hàng' }))
 
     expect(await screen.findByText('GFT-0007')).toBeInTheDocument()
-    expect(ordersApi.create).toHaveBeenCalledWith({ addressId: 'a2', paymentMethod: 'BANK_TRANSFER' })
+    expect(ordersApi.create).toHaveBeenCalledWith({ addressId: 'a2', paymentMethod: 'ZALOPAY' })
     expect(cartApi.get).toHaveBeenCalled()
   })
 
@@ -99,21 +99,21 @@ describe('CheckoutPage', () => {
     expect(screen.getByRole('button', { name: 'Xem lại đơn hàng' })).toBeEnabled()
   })
 
-  it('có khoản đặt cọc: nêu số tiền cọc, không đổi trả, khoá COD và tự chuyển sang chuyển khoản', async () => {
+  it('có khoản đặt cọc: nêu số tiền cọc, không đổi trả, khoá COD và tự chuyển sang ZaloPay', async () => {
     useCartStore.setState({ cart: makeCart([perishable]) })
     const actor = userEvent.setup()
     renderPage()
     expect(await screen.findByText(/Không đổi trả/)).toBeInTheDocument()
     expect(screen.getByText(/Đặt cọc 50%/)).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: /Thanh toán khi nhận hàng/ })).toBeDisabled()
-    expect(screen.getByRole('radio', { name: /Chuyển khoản/ })).toBeChecked()
+    expect(screen.getByRole('radio', { name: /ZaloPay/ })).toBeChecked()
 
     await actor.click(screen.getByRole('button', { name: 'Xem lại đơn hàng' }))
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByText('Đặt cọc ngay')).toBeInTheDocument()
     expect(within(dialog).getByText('Thanh toán phần còn lại')).toBeInTheDocument()
     await actor.click(within(dialog).getByRole('button', { name: 'Xác nhận đặt hàng' }))
-    expect(ordersApi.create).toHaveBeenCalledWith({ addressId: 'a1', paymentMethod: 'BANK_TRANSFER' })
+    expect(ordersApi.create).toHaveBeenCalledWith({ addressId: 'a1', paymentMethod: 'ZALOPAY' })
   })
 
   it('giỏ trống: báo chưa có sản phẩm để thanh toán', async () => {

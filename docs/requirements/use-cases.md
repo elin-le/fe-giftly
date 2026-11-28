@@ -97,5 +97,5 @@ flowchart LR
 
 ## UC-09 — Dashboard, Analytics và quản lý thực thể khác (FR-21, FR-24, FR-25, FR-27)
 - **Dashboard** (`/admin/dashboard`, mặc định khi vào admin): KPI, doanh thu theo ngày, đơn theo trạng thái, cảnh báo (đơn chờ, hộp chờ duyệt, tồn kho thấp).
-- **Analytics** (`/admin/analytics`): chọn khoảng ngày; sản phẩm bán chạy, doanh thu theo danh mục, khách chi tiêu nhiều, thống kê hộp tùy chỉnh.
-- **Danh mục / Khách hàng / Đánh giá / Yêu cầu hộp quà**: bảng có hàng xen kẽ màu và làm nổi bật hàng cần xử lý; danh sách đánh giá phân trang theo response BE và hiện ảnh khách đính kèm; xoá có hộp thoại xác nhận. Màn yêu cầu hộp quà đã có UI nhưng gateway báo lỗi 501 thay vì danh sách rỗng cho tới khi BE cung cấp API danh sách/phân trang và duyệt.
+- **Analytics** (`/admin/analytics`): chọn ngày bắt đầu/kết thúc; xem doanh thu, giá trị đơn trung bình, số đơn thanh toán và doanh thu theo ngày từ API BE.
+- **Danh mục / Khách hàng / Đánh giá / Yêu cầu hộp quà**: danh sách yêu cầu hộp quà có lọc trạng thái và phân trang; admin tạo thay khách, sửa/xóa cấu hình, duyệt, yêu cầu chỉnh sửa hoặc từ chối kèm lý do. Danh mục lưu một ảnh Cloudinary; review giữ phân trang BE và hiển thị ảnh khách đính kèm.

@@ -1,5 +1,6 @@
 import type { UserStatus } from '@/features/auth/types'
 import type { Review } from '@/features/orders/types'
+import type { CategoryImage } from '@/features/products/types'
 
 export interface AdminCustomer {
   id: string
@@ -19,4 +20,6 @@ export interface AdminReview extends Review {
 export interface CategoryInput {
   name: string
   description: string | null
+  image?: CategoryImage
+  removeImage?: true
 }

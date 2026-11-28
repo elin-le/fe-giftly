@@ -1,5 +1,5 @@
 import type { AdminCustomer } from '@/features/admin/management/types'
-import { buildAnalytics, buildDashboard, type BeDashboardStats } from '../adminStats'
+import { buildDashboard, type BeDashboardStats } from '../adminStats'
 import { fetchAllPages, type Ctx } from '../http'
 import { mapOrder, type BeOrder } from '../orderMapper'
 import { mapAdminReview, mapReview, type BeReview } from '../reviewMapper'
@@ -8,6 +8,17 @@ import { notSupported } from '../unsupported'
 import type { Route } from './types'
 
 const adminOrders = async (ctx: Ctx) => (await fetchAllPages<BeOrder>(ctx, '/admin/orders')).map((order) => mapOrder(order))
+
+async function analytics(ctx: Ctx) {
+  const params: Record<string, string> = {}
+  if (typeof ctx.params.from === 'string') params.from = ctx.params.from
+  if (typeof ctx.params.to === 'string') params.to = ctx.params.to
+  const [overview, dailyRevenue] = await Promise.all([
+    ctx.call({ method: 'get', url: '/admin/analytics/overview', params }),
+    ctx.call({ method: 'get', url: '/admin/analytics/revenue/daily', params }),
+  ])
+  return { overview, dailyRevenue }
+}
 
 async function customers(ctx: Ctx): Promise<AdminCustomer[]> {
   const [users, orders] = await Promise.all([fetchAllPages<BeUser>(ctx, '/admin/users'), adminOrders(ctx)])
@@ -43,7 +54,7 @@ export const adminRoutes: Route[] = [
       return buildDashboard(stats, orders)
     },
   },
-  { method: 'get', pattern: /^\/admin\/analytics$/, handler: async (ctx) => buildAnalytics(await adminOrders(ctx), Number(ctx.params.days ?? 30)) },
+  { method: 'get', pattern: /^\/admin\/analytics$/, handler: analytics },
   { method: 'get', pattern: /^\/admin\/customers$/, handler: customers },
   { method: 'patch', pattern: /^\/admin\/customers\/([^/]+)\/status$/, handler: setStatus },
   {

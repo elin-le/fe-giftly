@@ -13,6 +13,9 @@ phần dịch sang BE nằm hoàn toàn trong `src/api/be/` ("gateway"), feature
 - Map DTO → kiểu domain của FE (`mapProduct`, `mapCart`, `mapOrder`, `mapReview`, `mapGiftBox`, ...).
 - Login/register: BE chỉ trả `{accessToken,email,fullName}` nên gọi thêm `GET /users/me`; vai trò lấy từ `roles` nếu BE có, nếu không thì thăm dò `GET /admin/dashboard/stats` (200 = ADMIN).
 - Đặt hàng: `POST /orders {addressId}` rồi `POST /payments` (COD / ZALOPAY).
+- Analytics: `GET /admin/analytics` chuyển `from`/`to` sang cả `/admin/analytics/overview` và `/admin/analytics/revenue/daily`; giao diện hiển thị đúng số liệu thanh toán BE trả.
+- Yêu cầu hộp quà admin: list/chi tiết/tạo/sửa/review/xóa gọi các route `/admin/gift-box-requests`; list giữ `PageResponse` và lọc theo `status`.
+- Category: ảnh đơn được gửi/nhận dưới dạng `{publicId, secureUrl}`; PUT chỉ gửi `removeImage: true` khi cần xóa.
 - Hộp custom: `POST /gift-boxes` tạo cấu hình; `GET /gift-boxes/{id}` khôi phục; `PUT /gift-boxes/{id}` thay toàn bộ hộp/món/component, giữ ID; `POST /gift-boxes/{id}/purchase {addressId, quantity: 1}` tạo đơn trực tiếp, độc lập với cart.
 - Catalog Gift Builder: chuyển `customOnly` thành `type=CUSTOM`, truyền `customComponentType` tới `GET /products`; admin chọn loại thành phần custom cho phụ kiện đóng gói.
 - Chi tiết sản phẩm: tìm trong danh sách rồi bổ sung `/bundles/variants/{id}/policy|components|option-groups|gift-box-detail`.
@@ -25,12 +28,12 @@ phần dịch sang BE nằm hoàn toàn trong `src/api/be/` ("gateway"), feature
 | Vai trò người dùng | thăm dò endpoint admin |
 | Chi tiết sản phẩm | quét toàn bộ danh sách (cache 30 giây) |
 | Sản phẩm nổi bật | xếp theo số đánh giá / điểm trung bình |
-| Dashboard/Analytics | tính từ `GET /admin/orders` + `dashboard/stats` |
+| Dashboard | KPI từ `GET /admin/dashboard/stats`, các bảng phụ suy ra từ danh sách đơn |
 | Số đơn/chi tiêu của khách | tính từ danh sách đơn admin |
 | Tên người đánh giá | phần trước `@` của email |
 
 ## Chưa hỗ trợ (gateway trả lỗi 501 tiếng Việt, không lặng lẽ bỏ dữ liệu)
-- Xóa cấu hình hộp quà, danh sách/phân trang và duyệt yêu cầu hộp quà (admin), đánh giá thành phần set/hộp.
+- Đánh giá thành phần set/hộp khi BE chưa trả `orderItemComponentId` và chưa hỗ trợ nguồn review này.
 
 ## Luồng hộp custom (BE v1.16–v1.17)
 - Hộp, phụ kiện và thiệp được lọc theo `customComponentType`; món quà lẻ dùng `type=CUSTOM` (`isCustomBoxEligible=true`).
@@ -54,10 +57,12 @@ FE tải ảnh thẳng lên Cloudinary (unsigned preset: `VITE_CLOUDINARY_CLOUD_
 ## Cập nhật theo API_DOCUMENTATION mới nhất
 - `POST /auth/refresh` đã có (đọc cookie, trả `{accessToken,email,fullName}`); gateway dựng lại phiên bằng `GET /users/me`.
 - Danh sách admin trả `{content,totalPages,number}` (không có `last`) → duyệt theo `totalPages`.
+- Admin gift-box requests trả `PageResponse` và hỗ trợ CRUD; FE gọi `PATCH /admin/gift-box-requests/{id}/review` với `{status,note}`. Analytics dùng `from`/`to` inclusive trên overview và doanh thu ngày.
+- Category response có một ảnh `image: {publicId, secureUrl} | null`; khi update, bỏ `image` để giữ hoặc gửi `removeImage: true` để xóa.
 - `CreateVariantRequest`/cập nhật biến thể nhận các trường SKU, giá, tồn kho, kích thước, khối lượng, trạng thái, tuỳ chọn, chi tiết hộp, chính sách và ảnh. FE gửi kích thước/khối lượng theo tên trường phẳng (`length`, `dimensionUnit`, `weight`, `weightUnit`); `optionValueIds` được gắn ở bước `PUT /admin/variants/{id}` sau khi tạo giá trị tuỳ chọn.
 - Đơn vị `dimensionUnit`/`weightUnit` gửi chữ thường; FE đọc không phân biệt hoa thường. Đơn vị kích thước gồm `mm`, `cm`, `m`, `inch`; khối lượng gồm `g`, `kg`.
 - Lỗi validate có `fieldErrors` → FE hiển thị `trường: lý do` (`ApiError.fieldErrors`).
-- `POST /payments` nhận cả 6 phương thức → checkout cho chọn đủ.
+- `POST /payments` chỉ chấp nhận `COD` và `ZALOPAY`; đơn cần đặt cọc tự dùng ZaloPay thay vì chuyển khoản mô phỏng.
 
 ## API cần BE thêm / làm rõ
 1. Xác nhận với BE: `POST /admin/products` trả entity có `variants[].id` + `sku` (FE ghép biến thể mới theo SKU); `GET /products/{id}` có trả sản phẩm `OUT_OF_STOCK`/`DISCONTINUED` cho admin sửa hay không.

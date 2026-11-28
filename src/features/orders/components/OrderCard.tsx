@@ -1,3 +1,4 @@
+import { formatAddress } from '@/features/addresses/formatAddress'
 import { formatCurrency, formatDateTime } from '@/lib/format'
 import { canReviewOrder } from '../orderRules'
 import type { Order, Review } from '../types'
@@ -23,13 +24,28 @@ export function OrderCard({ order, reviews = [], onReview }: OrderCardProps) {
         <OrderStatusBadge status={order.status} />
       </header>
 
+      <section className="rounded-card bg-surface-raised p-3 text-sm" aria-label="Thông tin nhận hàng">
+        <p className="font-semibold">{order.address.recipientName} · {order.address.phone}</p>
+        <p className="mt-1 text-muted-foreground">{formatAddress(order.address)}</p>
+      </section>
+
       <OrderItemList items={order.items} review={onReview && canReviewOrder(order) ? { reviews, onReview } : undefined} />
 
       <footer className="flex flex-col gap-2 border-t border-border pt-3 text-sm">
         <div className="flex justify-between gap-3 text-muted-foreground">
+          <span>Tạm tính</span>
+          <span>{formatCurrency(order.subtotal)}</span>
+        </div>
+        <div className="flex justify-between gap-3 text-muted-foreground">
           <span>Phí vận chuyển</span>
           <span>{order.shippingFee === 0 ? 'Miễn phí' : formatCurrency(order.shippingFee)}</span>
         </div>
+        {order.requiredAdvanceAmount !== null && order.requiredAdvanceAmount > 0 && (
+          <div className="flex justify-between gap-3 text-muted-foreground">
+            <span>Số tiền đặt cọc</span>
+            <span>{formatCurrency(order.requiredAdvanceAmount)}</span>
+          </div>
+        )}
         <PaymentList payments={order.payments} />
         <div className="flex items-center justify-between gap-2">
           <span className="text-muted-foreground">Tổng cộng</span>

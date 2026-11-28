@@ -68,8 +68,20 @@ describe('OrdersPage', () => {
     expect(screen.getByText('Đang vận chuyển')).toBeInTheDocument()
     expect(screen.getByText(/Nến thơm/)).toBeInTheDocument()
     expect(screen.getByText('(200g)')).toBeInTheDocument()
+    expect(screen.getByText('SKU: CANDLE-200')).toBeInTheDocument()
+    expect(screen.getByText(/Đơn giá: 170\.000/)).toBeInTheDocument()
+    expect(screen.getByText(/An · 0901234567/)).toBeInTheDocument()
+    expect(screen.getByText('1 Lê Lợi')).toBeInTheDocument()
+    expect(screen.getByText('Tạm tính').nextElementSibling).toHaveTextContent('340.000')
     expect(screen.getByText(/Thanh toán toàn bộ · Thanh toán khi nhận hàng/)).toBeInTheDocument()
     expect(screen.getAllByText(/370\.000/).length).toBeGreaterThan(0)
+  })
+
+  it('nêu rõ khi đơn chưa có dữ liệu thanh toán', async () => {
+    listMine.mockResolvedValue([{ ...order, payments: [] }])
+    renderPage()
+
+    expect(await screen.findByText('Chưa có thông tin thanh toán.')).toBeInTheDocument()
   })
 
   it('hộp tùy chỉnh: thành phần theo vai trò, phụ kiện miễn phí và lời chúc kèm cách thể hiện', async () => {
@@ -91,8 +103,8 @@ describe('OrdersPage', () => {
     listMine.mockResolvedValue([{
       ...order, requiredAdvanceAmount: 95000, items: [perishable],
       payments: [
-        { id: 'p1', paymentMethod: 'BANK_TRANSFER', paymentStatus: 'PAID', paymentStage: 'ADVANCE_PAYMENT', amount: 95000, paidAt: '2026-11-01T09:00:00.000Z' },
-        { id: 'p2', paymentMethod: 'BANK_TRANSFER', paymentStatus: 'PENDING', paymentStage: 'REMAINING_PAYMENT', amount: 275000, paidAt: null },
+        { id: 'p1', paymentMethod: 'ZALOPAY', paymentStatus: 'PAID', paymentStage: 'ADVANCE_PAYMENT', amount: 95000, paidAt: '2026-11-01T09:00:00.000Z' },
+        { id: 'p2', paymentMethod: 'ZALOPAY', paymentStatus: 'PENDING', paymentStage: 'REMAINING_PAYMENT', amount: 275000, paidAt: null },
       ],
     }])
     renderPage()
@@ -100,7 +112,7 @@ describe('OrdersPage', () => {
     expect(screen.getByText(/Đặt cọc 50%/)).toBeInTheDocument()
     expect(screen.getByText(/dùng trong 336 giờ/)).toBeInTheDocument()
     const payments = screen.getByRole('list', { name: 'Thanh toán' })
-    expect(within(payments).getByText(/Đặt cọc · Chuyển khoản/)).toBeInTheDocument()
+    expect(within(payments).getByText(/Đặt cọc · ZaloPay/)).toBeInTheDocument()
     expect(within(payments).getByText(/Thanh toán phần còn lại/)).toBeInTheDocument()
   })
 
