@@ -1,0 +1,123 @@
+import type { Cart, AddCartItemPayload } from '@/features/cart/types'
+import type { Address } from '@/features/addresses/types'
+import { useAuthStore } from '@/stores/authStore'
+import { mapCart, type BeCart } from '../cartMapper'
+import { indexVariants, loadCatalog } from '../catalogIndex'
+import { mapGiftBox, toBeGiftBoxBody, type BeGiftBox } from '../giftBoxMapper'
+import { fetchAllCursor, fetchAllPages, type Ctx } from '../http'
+import type { Order, PaymentMethod } from '@/features/orders/types'
+import { mapAddress, mapOrder, type BeAddress, type BeOrder } from '../orderMapper'
+import { mapPayment, type BePayment } from '../paymentMapper'
+import { notSupported } from '../unsupported'
+import type { GiftBoxPayload } from '@/features/gift-builder/types'
+import type { Route } from './types'
+
+const owner = () => useAuthStore.getState().user ?? undefined
+
+async function cartOf(ctx: Ctx, request: Parameters<Ctx['call']>[0]): Promise<Cart> {
+  const [raw, products] = await Promise.all([ctx.call<BeCart>(request), loadCatalog(ctx)])
+  return mapCart(raw, indexVariants(products))
+}
+
+function addItem(ctx: Ctx): Promise<Cart> {
+  const payload = ctx.body as AddCartItemPayload
+  if (typeof payload.productVariantId !== 'string' || payload.productVariantId.length === 0) {
+    return notSupported('thêm hộp quà tùy chỉnh vào giỏ hàng')
+  }
+  // Lựa chọn của set quà (`selections`) chưa được BE nhận nên không gửi.
+  return cartOf(ctx, { method: 'post', url: '/cart/items', data: { productVariantId: payload.productVariantId, quantity: payload.quantity } })
+}
+
+const withPayments = (ctx: Ctx) => async (order: Order): Promise<Order> => ({
+  ...order,
+  payments: await ctx.call<BePayment[]>({ method: 'get', url: `/payments/order/${order.id}` }).then((list) => list.map(mapPayment), () => []),
+})
+
+async function myOrders(ctx: Ctx): Promise<Order[]> {
+  const orders = (await fetchAllCursor<BeOrder>(ctx, '/orders', 'orders')).map((order) => mapOrder(order, owner()))
+  return Promise.all(orders.map(withPayments(ctx)))
+}
+
+/** BE tạo đơn bằng `addressId`, rồi thanh toán là một lời gọi riêng (`POST /payments`). */
+async function placeOrder(ctx: Ctx): Promise<Order> {
+  const { addressId, paymentMethod } = ctx.body as { addressId: string; paymentMethod: PaymentMethod }
+  const order = mapOrder(await ctx.call<BeOrder>({ method: 'post', url: '/orders', data: { addressId } }), owner())
+  const payment = await ctx.call<BePayment>({ method: 'post', url: '/payments', data: { orderId: order.id, paymentMethod } })
+  return { ...order, payments: [mapPayment(payment)] }
+}
+
+const addresses = async (ctx: Ctx): Promise<Address[]> => (await ctx.call<BeAddress[]>({ method: 'get', url: '/addresses' })).map(mapAddress)
+const createAddress = async (ctx: Ctx): Promise<Address> => mapAddress(await ctx.call<BeAddress>({ method: 'post', url: '/addresses', data: ctx.body }))
+
+export const commerceRoutes: Route[] = [
+  { method: 'get', pattern: /^\/cart$/, handler: (ctx) => cartOf(ctx, { method: 'get', url: '/cart' }) },
+  { method: 'post', pattern: /^\/cart\/items$/, handler: addItem },
+  {
+    method: 'patch',
+    pattern: /^\/cart\/items\/([^/]+)$/,
+    handler: (ctx, match) => cartOf(ctx, { method: 'put', url: `/cart/items/${match[1]}`, data: { quantity: (ctx.body as { quantity: number }).quantity } }),
+  },
+  { method: 'delete', pattern: /^\/cart\/items\/([^/]+)$/, handler: (ctx, match) => cartOf(ctx, { method: 'delete', url: `/cart/items/${match[1]}` }) },
+
+  { method: 'post', pattern: /^\/orders$/, handler: placeOrder },
+  { method: 'get', pattern: /^\/orders\/mine$/, handler: myOrders },
+  { method: 'get', pattern: /^\/orders$/, handler: async (ctx) => (await fetchAllPages<BeOrder>(ctx, '/admin/orders')).map((order) => mapOrder(order)) },
+  {
+    method: 'patch',
+    pattern: /^\/orders\/([^/]+)\/status$/,
+    handler: async (ctx, match) => mapOrder(await ctx.call<BeOrder>({ method: 'patch', url: `/admin/orders/${match[1]}/status`, data: ctx.body })),
+  },
+
+  { method: 'get', pattern: /^\/addresses$/, handler: addresses },
+  { method: 'post', pattern: /^\/addresses$/, handler: createAddress },
+
+  {
+    method: 'post',
+    pattern: /^\/gift-box-configs$/,
+    handler: async (ctx) => {
+      const products = await loadCatalog(ctx)
+      const raw = await ctx.call<BeGiftBox>({
+        method: 'post',
+        url: '/gift-boxes',
+        data: toBeGiftBoxBody(ctx.body as GiftBoxPayload, indexVariants(products)),
+      })
+      return mapGiftBox(raw, indexVariants(products))
+    },
+  },
+  {
+    method: 'get',
+    pattern: /^\/gift-box-configs\/([^/]+)$/,
+    handler: async (ctx, match) => {
+      const [raw, products] = await Promise.all([ctx.call<BeGiftBox>({ method: 'get', url: `/gift-boxes/${match[1]}` }), loadCatalog(ctx)])
+      return mapGiftBox(raw, indexVariants(products))
+    },
+  },
+  {
+    method: 'put',
+    pattern: /^\/gift-box-configs\/([^/]+)$/,
+    handler: async (ctx, match) => {
+      const products = await loadCatalog(ctx)
+      const raw = await ctx.call<BeGiftBox>({
+        method: 'put',
+        url: `/gift-boxes/${match[1]}`,
+        data: toBeGiftBoxBody(ctx.body as GiftBoxPayload, indexVariants(products)),
+      })
+      return mapGiftBox(raw, indexVariants(products))
+    },
+  },
+  {
+    method: 'post',
+    pattern: /^\/gift-boxes\/([^/]+)\/purchase$/,
+    handler: async (ctx, match) => {
+      const { addressId, quantity } = ctx.body as { addressId: string; quantity: number }
+      const order = await ctx.call<BeOrder>({
+        method: 'post',
+        url: `/gift-boxes/${match[1]}/purchase`,
+        data: { addressId, quantity },
+      })
+      return mapOrder(order, owner())
+    },
+  },
+  { method: 'get', pattern: /^\/admin\/gift-box-requests$/, handler: () => notSupported('xem yêu cầu hộp quà tùy chỉnh') },
+  { method: 'patch', pattern: /^\/admin\/gift-box-requests\/([^/]+)$/, handler: () => notSupported('duyệt hộp quà tùy chỉnh') },
+]
