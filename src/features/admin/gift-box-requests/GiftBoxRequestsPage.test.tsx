@@ -1,0 +1,85 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { giftBoxApi } from '@/features/gift-builder/api/giftBoxApi'
+import type { GiftBoxLine, GiftBoxRequest, GiftBoxReviewDecision, GiftBoxReviewStatus } from '@/features/gift-builder/types'
+import { GiftBoxRequestsPage } from './GiftBoxRequestsPage'
+
+vi.mock('@/features/gift-builder/api/giftBoxApi', () => ({ giftBoxApi: { listRequests: vi.fn(), decide: vi.fn() } }))
+
+const line = (name: string, role: GiftBoxLine['role']): GiftBoxLine => ({
+  variantId: name, productId: name, productName: name, optionLabel: null, productType: role === 'BOX' ? 'READY_MADE_GIFT_BOX' : 'REGULAR',
+  role, listPrice: 50000, unitPrice: 50000, isComplimentary: false, quantity: 1, messageText: null, messageRenderingMethod: null,
+})
+
+const makeRequest = (reviewStatus: GiftBoxReviewStatus): GiftBoxRequest => ({
+  id: 'g1',
+  customer: { id: 'u1', fullName: 'Lan Anh', email: 'user@giftly.vn', phone: '0901234567' },
+  view: {
+    id: 'g1', box: line('Hộp S', 'BOX'), items: [line('Bánh quy', 'PRODUCT')], price: 100000, returnPolicy: 'NO_RETURN', advancePaymentPercent: 0,
+    reviewStatus, reviewNote: null, capacityRatio: 110, requiresReview: true, overflowPercent: 10,
+  },
+  inner: null, maxWeight: null, orderId: null, orderNumber: null, updatedAt: '2026-01-01T00:00:00',
+})
+
+const STATUS_OF: Record<GiftBoxReviewDecision['decision'], GiftBoxReviewStatus> = { APPROVED: 'APPROVED', REJECTED: 'REJECTED', REVISION_REQUIRED: 'REVISION_REQUIRED' }
+
+describe('GiftBoxRequestsPage', () => {
+  beforeEach(() => {
+    let current = makeRequest('PENDING')
+    vi.mocked(giftBoxApi.listRequests).mockImplementation(async () => [current])
+    vi.mocked(giftBoxApi.decide).mockImplementation(async (_id, decision) => {
+      current = makeRequest(STATUS_OF[decision.decision])
+      return current
+    })
+  })
+
+  it('hiện yêu cầu chờ duyệt kèm mức vượt, mở chi tiết thấy cách liên hệ khách', async () => {
+    const user = userEvent.setup()
+    render(<GiftBoxRequestsPage />)
+    expect(await screen.findByText('Chờ duyệt')).toBeInTheDocument()
+    expect(screen.getByText(/1 yêu cầu đang chờ/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Xem chi tiết' }))
+    expect(await screen.findByText(/user@giftly.vn/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Duyệt' })).toBeInTheDocument()
+  })
+
+  it('duyệt xong thì đổi trạng thái và hết cần xem xét', async () => {
+    const user = userEvent.setup()
+    render(<GiftBoxRequestsPage />)
+    await user.click(await screen.findByRole('button', { name: 'Xem chi tiết' }))
+    await user.click(await screen.findByRole('button', { name: 'Duyệt' }))
+    expect(await screen.findByText('Đã duyệt')).toBeInTheDocument()
+    expect(screen.getByText(/Không có yêu cầu nào đang chờ/)).toBeInTheDocument()
+  })
+
+  it('từ chối bắt buộc có lý do', async () => {
+    const user = userEvent.setup()
+    render(<GiftBoxRequestsPage />)
+    await user.click(await screen.findByRole('button', { name: 'Xem chi tiết' }))
+    await user.click(await screen.findByRole('button', { name: 'Từ chối…' }))
+    const submit = screen.getByRole('button', { name: 'Từ chối' })
+    expect(submit).toBeDisabled()
+    await user.type(screen.getByLabelText(/Lý do/), 'Hộp hơi chật, bạn đổi sang hộp M nhé')
+    await user.click(submit)
+    expect(await screen.findByText('Đã từ chối')).toBeInTheDocument()
+  })
+
+  it('hiện lỗi API thay vì thông báo danh sách rỗng khi không tải được yêu cầu', async () => {
+    vi.mocked(giftBoxApi.listRequests).mockRejectedValueOnce(new Error('Endpoint chưa được hỗ trợ'))
+    render(<GiftBoxRequestsPage />)
+    expect(await screen.findByText('Endpoint chưa được hỗ trợ')).toBeInTheDocument()
+    expect(screen.queryByText('Chưa có hộp quà nào vượt kích thước.')).not.toBeInTheDocument()
+  })
+
+  it('yêu cầu chỉnh sửa cũng bắt buộc có lý do và đổi trạng thái sang cần chỉnh lại', async () => {
+    const user = userEvent.setup()
+    render(<GiftBoxRequestsPage />)
+    await user.click(await screen.findByRole('button', { name: 'Xem chi tiết' }))
+    await user.click(await screen.findByRole('button', { name: 'Yêu cầu chỉnh sửa…' }))
+    const submit = screen.getByRole('button', { name: 'Gửi yêu cầu chỉnh sửa' })
+    expect(submit).toBeDisabled()
+    await user.type(screen.getByLabelText(/Lý do/), 'Bớt 1 món hoặc đổi hộp lớn hơn')
+    await user.click(submit)
+    expect(await screen.findByText('Cần khách chỉnh lại')).toBeInTheDocument()
+  })
+})

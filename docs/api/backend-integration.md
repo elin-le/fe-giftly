@@ -1,0 +1,70 @@
+# Kết nối Backend thật (Spring Boot)
+
+Nguồn: `API_DOCUMENTATION.md` do BE cung cấp. FE vẫn giữ hợp đồng nội bộ ở `api-specification.md`;
+phần dịch sang BE nằm hoàn toàn trong `src/api/be/` ("gateway"), feature code và component không đổi.
+
+## Cách chạy
+- Chỉ cần `VITE_API_BASE_URL=http://localhost:8080/api`; `main.tsx` luôn gắn `gatewayAdapter` vào `apiClient`. Không còn mock backend hay cờ `VITE_USE_MOCK`.
+
+## Gateway làm gì
+- Bóc envelope `{success,message,data,timestamp}`; lỗi 401/403 và lỗi thường đều đọc `message`.
+- Đổi endpoint/phương thức (vd. `PATCH /cart/items/:id` → `PUT`, `/orders/mine` → `GET /orders`, quản trị → `/admin/...`).
+- Gom phân trang con trỏ (`cursor`) và offset (`page/size`) thành mảng đầy đủ khi luồng cần toàn bộ catalog; giao diện đánh giá giữ nguyên trang để khách/admin điều hướng theo trang.
+- Map DTO → kiểu domain của FE (`mapProduct`, `mapCart`, `mapOrder`, `mapReview`, `mapGiftBox`, ...).
+- Login/register: BE chỉ trả `{accessToken,email,fullName}` nên gọi thêm `GET /users/me`; vai trò lấy từ `roles` nếu BE có, nếu không thì thăm dò `GET /admin/dashboard/stats` (200 = ADMIN).
+- Đặt hàng: `POST /orders {addressId}` rồi `POST /payments` (COD / ZALOPAY).
+- Hộp custom: `POST /gift-boxes` tạo cấu hình; `GET /gift-boxes/{id}` khôi phục; `PUT /gift-boxes/{id}` thay toàn bộ hộp/món/component, giữ ID; `POST /gift-boxes/{id}/purchase {addressId, quantity: 1}` tạo đơn trực tiếp, độc lập với cart.
+- Catalog Gift Builder: chuyển `customOnly` thành `type=CUSTOM`, truyền `customComponentType` tới `GET /products`; admin chọn loại thành phần custom cho phụ kiện đóng gói.
+- Chi tiết sản phẩm: tìm trong danh sách rồi bổ sung `/bundles/variants/{id}/policy|components|option-groups|gift-box-detail`.
+- Đánh giá sản phẩm: chuyển `page`, `size`, `sort`, `rating` tới `GET /reviews/product/{id}`; admin reviews gọi `GET /admin/reviews` theo `page/size/sort`. Hai giao diện giữ phân trang từ `PageResponse` và hiển thị `imageUrls`; review mới gửi JSON kèm tối đa 3 cặp `publicId`/`secureUrl`.
+
+## Tính năng đang suy ra / tạm thời (cần BE bổ sung — xem danh sách bên dưới)
+| Tính năng FE | Hiện tại |
+|---|---|
+| Phiên sau khi tải lại trang | gọi `POST /auth/refresh` (**chưa có trong tài liệu BE**); lỗi = coi là chưa đăng nhập |
+| Vai trò người dùng | thăm dò endpoint admin |
+| Chi tiết sản phẩm | quét toàn bộ danh sách (cache 30 giây) |
+| Sản phẩm nổi bật | xếp theo số đánh giá / điểm trung bình |
+| Dashboard/Analytics | tính từ `GET /admin/orders` + `dashboard/stats` |
+| Số đơn/chi tiêu của khách | tính từ danh sách đơn admin |
+| Tên người đánh giá | phần trước `@` của email |
+
+## Chưa hỗ trợ (gateway trả lỗi 501 tiếng Việt, không lặng lẽ bỏ dữ liệu)
+- Xóa cấu hình hộp quà, danh sách/phân trang và duyệt yêu cầu hộp quà (admin), đánh giá thành phần set/hộp.
+
+## Luồng hộp custom (BE v1.16–v1.17)
+- Hộp, phụ kiện và thiệp được lọc theo `customComponentType`; món quà lẻ dùng `type=CUSTOM` (`isCustomBoxEligible=true`).
+- Gift Builder phân trang phía FE danh sách hộp, món, phụ kiện và thiệp sau khi tải catalog lọc từ BE.
+- FE phân loại sản phẩm thường vào `items`, còn phụ kiện/thiệp vào `components`; component thiệp gửi kèm lời chúc nếu có.
+- Bản nháp khách lưu ở local storage; bản nháp tài khoản được cache theo user ID và autosave bằng `POST` lần đầu, sau đó `PUT`. Khi tải lại, FE gọi `GET /gift-boxes/{id}` rồi bổ sung thông tin biến thể từ catalog để khôi phục giao diện.
+- Review yêu cầu địa chỉ giao hàng, sau đó lưu cấu hình rồi mua trực tiếp qua `/gift-boxes/{id}/purchase`; cart không bị sửa. Nếu mua thất bại sau khi lưu config, FE giữ ID cấu hình để retry mà không tạo thêm cấu hình mới.
+- Endpoint purchase yêu cầu tối thiểu 3 món không phải phụ kiện/thiệp và BE xác minh tồn kho, eligibility, kích thước và khối lượng trước khi tạo order snapshot.
+
+## Lưu sản phẩm (admin) — nhiều bước (BE v1.1–v1.7)
+BE không có API "lưu tất cả", nên `src/api/be/productSync.ts` gọi lần lượt; lỗi được gắn nhãn bước (`Lỗi ở bước "tạo tuỳ chọn …"`), các bước trước đã được lưu.
+- **Tạo**: `POST /admin/products` (biến thể + ảnh, `commonImages`) → `POST /admin/products/{id}/options` cho từng tuỳ chọn → `GET /products/{id}/options` để lấy id giá trị thật (ghép theo tên tuỳ chọn + tên giá trị) → `PUT /admin/variants/{id} {optionValueIds}` → bundle (`POST /admin/bundle/components|option-groups`).
+- **Sửa**: xoá biến thể bị bỏ (`DELETE /admin/products/{id}/variants/{vid}`) → `PUT /admin/products/{id}` (biến thể có `id` thì cập nhật, không có thì tạo mới) → tuỳ chọn: chỉ `PUT/POST/DELETE` nhóm nào đổi (so tên, thứ tự, giá trị, màu, `priceAdjustment`) → gắn lại `optionValueIds` → bundle.
+- **Bundle**: form giữ `id` từng thành phần/nhóm đã lưu. Thành phần đổi vai trò/số lượng → `PUT /admin/bundle/components/{id} {role, quantity}`; đổi sản phẩm thành phần hoặc `isRequired` (PUT không nhận) → xoá rồi tạo lại; nhóm đổi → `PUT /admin/bundle/option-groups/{id}` (kèm danh sách lựa chọn); mục mới → `POST`; mục bị bỏ → `DELETE`. Id được giữ nguyên với mục chỉ sửa.
+- **Giá**: `variants[].price` của BE là giá gốc; `finalPrice` = giá gốc + `priceAdjustment` của các giá trị tuỳ chọn. FE hiển thị `finalPrice` (`ProductVariant.price`) và giữ giá gốc ở `ProductVariant.basePrice` để form admin sửa đúng giá gốc.
+
+## Ảnh (Cloudinary)
+FE tải ảnh thẳng lên Cloudinary (unsigned preset: `VITE_CLOUDINARY_CLOUD_NAME`, `VITE_CLOUDINARY_UPLOAD_PRESET`), không cho dán link. Khi tạo sản phẩm, ảnh nằm trong `variants[].images` với `{imageUrl, secureUrl, publicId, isPrimary, displayOrder}`. Ảnh chung của sản phẩm gửi qua `commonImages` (BE v1.2; giả định cùng dạng với ảnh biến thể).
+Ảnh review dùng cùng unsigned preset, lưu trong thư mục `giftly/reviews`; FE gửi tối đa 3 cặp `{publicId, secureUrl}` trong JSON và hiển thị các URL `imageUrls` BE trả về.
+
+## Cập nhật theo API_DOCUMENTATION mới nhất
+- `POST /auth/refresh` đã có (đọc cookie, trả `{accessToken,email,fullName}`); gateway dựng lại phiên bằng `GET /users/me`.
+- Danh sách admin trả `{content,totalPages,number}` (không có `last`) → duyệt theo `totalPages`.
+- `CreateVariantRequest`/cập nhật biến thể nhận các trường SKU, giá, tồn kho, kích thước, khối lượng, trạng thái, tuỳ chọn, chi tiết hộp, chính sách và ảnh. FE gửi kích thước/khối lượng theo tên trường phẳng (`length`, `dimensionUnit`, `weight`, `weightUnit`); `optionValueIds` được gắn ở bước `PUT /admin/variants/{id}` sau khi tạo giá trị tuỳ chọn.
+- Đơn vị `dimensionUnit`/`weightUnit` gửi chữ thường; FE đọc không phân biệt hoa thường. Đơn vị kích thước gồm `mm`, `cm`, `m`, `inch`; khối lượng gồm `g`, `kg`.
+- Lỗi validate có `fieldErrors` → FE hiển thị `trường: lý do` (`ApiError.fieldErrors`).
+- `POST /payments` nhận cả 6 phương thức → checkout cho chọn đủ.
+
+## API cần BE thêm / làm rõ
+1. Xác nhận với BE: `POST /admin/products` trả entity có `variants[].id` + `sku` (FE ghép biến thể mới theo SKU); `GET /products/{id}` có trả sản phẩm `OUT_OF_STOCK`/`DISCONTINUED` cho admin sửa hay không.
+3. Xác nhận `GET /products/{id}` trả `length`, `width`, `height`, `dimensionUnit`, `weight`, `weightUnit` của từng biến thể. Gateway đã map các trường này khi có; nếu response không trả chúng, form sửa không thể giữ lại dữ liệu đã lưu và PUT có thể ghi đè thành `null`.
+4. `GET /admin/products` cùng hình dạng với `GET /products`.
+5. Giỏ hàng: `selections` của set quà; `productId`, tồn kho, `sku`, phí ship, đặt cọc. Hộp custom không còn nằm trong cart (BE V22).
+6. Hộp quà: `POST` tạo, `GET` khôi phục và `PUT` thay toàn bộ cấu hình đã được ánh xạ; xác nhận thêm payload lời nhắn thiệp và thao tác xóa cấu hình.
+7. Đơn hàng: thành phần của set/hộp, snapshot chính sách, `requiredAdvanceAmount`; thanh toán trong `AdminOrderResponse`.
+8. Review công khai đã phân trang (`page/size/sort/rating`) và nhận ảnh JSON `{publicId, secureUrl}`; admin reviews cũng giữ phân trang BE (`page/size/sort`); hai response cung cấp `imageUrls`. BE hiện chưa trả `orderItemId`/`orderItemComponentId`, gateway cũng chưa hỗ trợ tạo review thành phần hộp/set (501).
+9. Thống kê admin (doanh thu theo danh mục/loại, khách mới, hộp quà), `orderCount/totalSpent` trong `GET /admin/users`.
