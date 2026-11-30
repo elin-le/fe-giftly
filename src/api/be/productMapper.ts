@@ -13,6 +13,7 @@ export interface BeVariant {
   id: string
   sku: string
   price: number
+  costPrice?: number | null
   /** Giá cuối = giá gốc + điều chỉnh của các giá trị tuỳ chọn (BE v1.6); danh sách có thể chưa trả. */
   finalPrice?: number | null
   stockQuantity: number
@@ -128,6 +129,7 @@ export function mapProduct(raw: BeProduct): Product {
       sku: variant.sku,
       price: variant.finalPrice ?? variant.price,
       basePrice: variant.price,
+      costPrice: variant.costPrice ?? null,
       stockQuantity: variant.stockQuantity,
       status: variant.status,
       dimensions: mapDimensions(variant),

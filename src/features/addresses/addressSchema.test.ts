@@ -4,9 +4,8 @@ const valid = {
   recipientName: '  Nguyễn An  ',
   phone: '090 123-4567',
   addressLine: '12 Lê Lợi',
-  ward: '',
-  district: '',
-  city: 'TP. Hồ Chí Minh',
+  provinceCode: '79',
+  communeCode: '26734',
   isDefault: false,
 }
 
@@ -29,12 +28,13 @@ describe('addressSchema', () => {
     ['địa chỉ quá ngắn', { addressLine: '12' }],
     ['địa chỉ toàn khoảng trắng', { addressLine: '        ' }],
     ['địa chỉ quá dài', { addressLine: 'a'.repeat(201) }],
-    ['thành phố quá dài', { city: 'a'.repeat(101) }],
+    ['thiếu tỉnh/thành', { provinceCode: '' }],
+    ['thiếu phường/xã', { communeCode: '' }],
   ])('từ chối %s', (_label, override) => {
     expect(addressSchema.safeParse({ ...valid, ...override }).success).toBe(false)
   })
 
-  it('toAddressInput đổi ô trống thành null', () => {
-    expect(toAddressInput(addressSchema.parse(valid))).toMatchObject({ ward: null, district: null, city: 'TP. Hồ Chí Minh' })
+  it('toAddressInput gửi cặp mã danh mục thay vì text hành chính', () => {
+    expect(toAddressInput(addressSchema.parse(valid))).toMatchObject({ provinceCode: '79', communeCode: '26734' })
   })
 })

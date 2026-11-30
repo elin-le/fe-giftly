@@ -51,6 +51,7 @@ function PolicyFields({ base, index }: { base: string; index: number }) {
       {hasPolicy && (
         <>
           <FormSwitch name={`${base}.isPerishable`} label="Hàng dễ hỏng" />
+          <FormSwitch name={`${base}.isBulky`} label="Hàng cồng kềnh" />
           {isPerishable && (
             <Typography variant="caption" color="text.secondary">
               Hàng dễ hỏng bắt buộc không đổi trả và đặt cọc tối thiểu 50% (ràng buộc của DB).
@@ -123,6 +124,7 @@ export function VariantCard({ index, productType, candidates, canRemove, default
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
             <FormTextField name={`${base}.sku`} label="SKU" />
             <FormTextField name={`${base}.price`} label="Giá (₫)" type="number" slotProps={{ htmlInput: { inputMode: 'numeric' } }} />
+            <FormTextField name={`${base}.costPrice`} label="Giá vốn (₫)" type="number" slotProps={{ htmlInput: { inputMode: 'numeric', min: 0 } }} />
           </Stack>
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
             <FormTextField name={`${base}.stockQuantity`} label="Tồn kho" type="number" slotProps={{ htmlInput: { inputMode: 'numeric' } }} />

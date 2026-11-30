@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { ApiError } from '@/api/errors'
@@ -14,7 +14,7 @@ import { CATEGORIES, entryOf, makeAccessory, makeBox, makeCard, makeGift } from 
 import { GiftBuilderPage } from './GiftBuilderPage'
 
 vi.mock('@/features/products/api/productsApi', () => ({ productsApi: { list: vi.fn(), categories: vi.fn() } }))
-vi.mock('@/features/addresses/api/addressesApi', () => ({ addressesApi: { list: vi.fn(), create: vi.fn() } }))
+vi.mock('@/features/addresses/api/addressesApi', () => ({ addressesApi: { list: vi.fn(), create: vi.fn(), provinces: vi.fn().mockResolvedValue([]), communes: vi.fn().mockResolvedValue([]) } }))
 vi.mock('../api/giftBoxApi', () => ({ giftBoxApi: { create: vi.fn(), purchase: vi.fn() } }))
 
 const bigBox = makeBox({
@@ -111,7 +111,8 @@ describe('GiftBuilderPage', () => {
     expect(screen.getByAltText('Hộp Nhỏ')).toHaveAttribute('src', 'https://cdn/box-small.jpg')
     expect(next).toBeDisabled()
     await actor.click(screen.getByRole('radio', { name: /Hộp Nhỏ/ }))
-    expect(next).toBeEnabled()
+    await waitFor(() => expect(useGiftBuilderStore.getState().draft.box?.variantId).toBe('bv1'))
+    await waitFor(() => expect(screen.getByRole('button', { name: /Tiếp tục/ })).toBeEnabled())
   })
 
   it('giữ món đã gom và vẫn bắt đầu ở bước chọn hộp', async () => {
@@ -216,7 +217,7 @@ describe('GiftBuilderPage', () => {
         { productVariantId: 'k1-v', quantity: 1, messageText: 'Chúc mừng!', messageRenderingMethod: 'HANDWRITTEN' },
       ],
     })
-    expect(giftBoxApi.purchase).toHaveBeenCalledWith('gb1', 'a1')
+    expect(giftBoxApi.purchase).toHaveBeenCalledWith('gb1', 'a1', expect.any(String))
     expect(useGiftBuilderStore.getState().draft.box).toBeNull()
   })
 

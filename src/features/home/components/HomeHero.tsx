@@ -63,7 +63,7 @@ export function HomeHero() {
 
         <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 1, ease: EASE }} className="flex flex-wrap gap-3">
           <motion.div whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }}>
-            <Button asChild variant="accent" size="lg">
+            <Button asChild variant="accent" size="lg" className="dark:bg-surface-raised dark:text-foreground">
               <Link to="/products">
                 Khám phá cửa hàng <ArrowRight />
               </Link>

@@ -17,7 +17,22 @@ async function analytics(ctx: Ctx) {
     ctx.call({ method: 'get', url: '/admin/analytics/overview', params }),
     ctx.call({ method: 'get', url: '/admin/analytics/revenue/daily', params }),
   ])
-  return { overview, dailyRevenue }
+  const optional = async <T>(call: Promise<T>, fallback: T): Promise<T> => {
+    try {
+      return await call
+    } catch {
+      return fallback
+    }
+  }
+  const [comparison, byCategory, byPaymentMethod, products, customerSummary, rfmCustomers] = await Promise.all([
+    optional(ctx.call({ method: 'get', url: '/admin/analytics/revenue/comparison', params: { period: 'MONTH' } }), null),
+    optional(ctx.call({ method: 'get', url: '/admin/analytics/revenue/by-category', params }), []),
+    optional(ctx.call({ method: 'get', url: '/admin/analytics/revenue/by-payment-method', params }), []),
+    optional(ctx.call({ method: 'get', url: '/admin/analytics/products/performance', params: { ...params, sortBy: 'REVENUE', limit: 20 } }), { from: params.from ?? '', to: params.to ?? '', revenueMedian: 0, unitsSoldMedian: 0, inventoryValue: 0, inventoryCostCoveragePercent: 0, products: [] }),
+    optional(ctx.call({ method: 'get', url: '/admin/analytics/customers/summary', params }), null),
+    optional(ctx.call({ method: 'get', url: '/admin/analytics/customers/rfm', params: { asOf: ctx.params.to ?? undefined, limit: 100 } }), []),
+  ])
+  return { overview, dailyRevenue, comparison, byCategory, byPaymentMethod, products, customerSummary, rfmCustomers }
 }
 
 async function customers(ctx: Ctx): Promise<AdminCustomer[]> {

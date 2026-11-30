@@ -3,10 +3,10 @@
 > Tự động sinh bởi `scripts/snapshot.sh`. **Không sửa tay** — chạy lại `npm run snapshot` khi cần.
 > Nguyên tắc làm việc: xem `AGENTS.md`.
 
-- Thời điểm tạo: 2026-11-28 15:21:16 +0700
+- Thời điểm tạo: 2026-11-30 17:33:52 +0700
 - Git branch: `main`
-- Commit gần nhất: `434c41f feat: finished development, keep modifying`
-- File đang thay đổi chưa commit: 59
+- Commit gần nhất: `e685619 update: custome view, home view`
+- File đang thay đổi chưa commit: 46
 
 ## Stack & phiên bản
 
@@ -355,6 +355,7 @@ src
         BoxPreview.tsx
         BoxStep.test.tsx
         BoxStep.tsx
+        BuilderEntryCard.tsx
         BuilderStepper.tsx
         CardMessageEditor.tsx
         CatalogFilters.test.tsx
@@ -406,9 +407,11 @@ src
         HomeHero.test.tsx
         HomeHero.tsx
         HotProducts.tsx
+        Reveal.tsx
         SectionHeading.tsx
         StoreIntroCarousel.test.tsx
         StoreIntroCarousel.tsx
+        ThemedBackdrop.tsx
     orders
       api
         ordersApi.ts
@@ -444,9 +447,11 @@ src
         ProductGallery.tsx
         ProductGrid.tsx
         ProductImage.tsx
+        ProductReviews.tsx
         PurchasePanel.tsx
         RatingStars.test.tsx
         RatingStars.tsx
+        ReviewImages.tsx
         ReviewList.test.tsx
         ReviewList.tsx
         SimilarProducts.tsx
@@ -455,8 +460,10 @@ src
         VariantSpecs.test.tsx
         VariantSpecs.tsx
       hooks
+        useCustomBoxActions.ts
         useDebouncedValue.test.ts
         useDebouncedValue.ts
+        useProductReviews.ts
         useProducts.test.ts
         useProducts.ts
         useQuickAdd.ts
@@ -488,6 +495,7 @@ src
     shopContact.ts
     useAsync.test.ts
     useAsync.ts
+    visitor.ts
   main.tsx
   stores
     authStore.test.ts
@@ -543,16 +551,16 @@ L93            { path: 'orders', element: <Suspense fallback={null}><AdminOrders
 | `auth` | 13 | 7 | — | có |
 | `cart` | 12 | 7 | cartStore.ts | có |
 | `checkout` | 6 | 1 | — | có |
-| `gift-builder` | 35 | 18 | giftBuilderStore.ts | có |
-| `home` | 7 | 4 | — | không |
+| `gift-builder` | 36 | 18 | giftBuilderStore.ts | có |
+| `home` | 9 | 4 | — | không |
 | `orders` | 12 | 3 | — | có |
-| `products` | 28 | 13 | — | có |
+| `products` | 32 | 13 | — | có |
 
 ## Thống kê
 
-- File mã nguồn (không tính test): 238
+- File mã nguồn (không tính test): 246
 - File test: 94
-- Số dòng mã nguồn: 13637
+- Số dòng mã nguồn: 14492
 
 **File nguồn chưa có test đi kèm** (logic nên có test):
 
@@ -563,10 +571,13 @@ L93            { path: 'orders', element: <Suspense fallback={null}><AdminOrders
 - `src/features/gift-builder/hooks/useBuilderCatalog.ts`
 - `src/features/gift-builder/hooks/useEditGiftBox.ts`
 - `src/features/gift-builder/hooks/usePurchaseGiftBox.ts`
+- `src/features/products/hooks/useCustomBoxActions.ts`
+- `src/features/products/hooks/useProductReviews.ts`
 - `src/features/products/hooks/useQuickAdd.ts`
 - `src/lib/imageValidation.ts`
 - `src/lib/notify.ts`
 - `src/lib/shopContact.ts`
+- `src/lib/visitor.ts`
 
 ## TODO / FIXME
 
@@ -587,8 +598,8 @@ VITE_CLOUDINARY_UPLOAD_PRESET=
 
 | File | Số dòng |
 |---|---|
-| `docs/api/api-specification.md` | 329 |
-| `docs/api/backend-integration.md` | 75 |
+| `docs/api/api-specification.md` | 334 |
+| `docs/api/backend-integration.md` | 80 |
 | `docs/architecture/database-design.md` | 108 |
 | `docs/architecture/diagrams/checkout-flow.md` | 59 |
 | `docs/architecture/system-architecture.md` | 101 |

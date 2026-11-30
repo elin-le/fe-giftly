@@ -14,6 +14,9 @@ export const productsApi = {
   get: (id: string) =>
     apiClient.get<unknown>(`/products/${id}`).then((res) => ensureObject<Product>(res.data, ['id', 'variants'])),
 
+  recordView: (productId: string, visitorId: string) =>
+    apiClient.post(`/products/${productId}/views`, { visitorId }).then(() => undefined),
+
   create: (input: ProductInput) => apiClient.post<Product>('/products', input).then((res) => res.data),
 
   update: (id: string, input: ProductInput) =>

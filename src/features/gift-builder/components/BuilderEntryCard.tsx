@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useInRouterContext } from 'react-router-dom'
 import { motion } from 'motion/react'
 import { ProductImage } from '@/features/products/components/ProductImage'
 import { cn } from '@/lib/cn'
@@ -21,8 +21,11 @@ interface BuilderEntryCardProps {
  */
 export function BuilderEntryCard({ entry, isSelected = false, children, action }: BuilderEntryCardProps) {
   const { product, variant, label } = entry
-  const location = useLocation()
-  const backState = { backTo: `${location.pathname}${location.search}`, backLabel: 'Quay lại thiết kế hộp quà' }
+  const inRouter = useInRouterContext()
+  const backState = {
+    backTo: '/gift-builder',
+    backLabel: 'Quay lại thiết kế hộp quà',
+  }
 
   return (
     <motion.li
@@ -43,10 +46,17 @@ export function BuilderEntryCard({ entry, isSelected = false, children, action }
       </div>
       <div className="flex flex-1 flex-col gap-1.5 p-3 md:p-4">
         <h3 className="line-clamp-2 font-bold leading-snug">
-          <Link to={`/products/${product.id}`} state={backState} className="after:absolute after:inset-0 hover:underline">
-            {product.name}
-            {label && <span className="font-normal text-muted-foreground"> · {label}</span>}
-          </Link>
+          {inRouter ? (
+            <Link to={`/products/${product.id}`} state={backState} className="after:absolute after:inset-0 hover:underline">
+              {product.name}
+              {label && <span className="font-normal text-muted-foreground"> · {label}</span>}
+            </Link>
+          ) : (
+            <a href={`/products/${product.id}`} className="after:absolute after:inset-0 hover:underline">
+              {product.name}
+              {label && <span className="font-normal text-muted-foreground"> · {label}</span>}
+            </a>
+          )}
         </h3>
         {children}
         <div className="relative z-10 mt-auto flex items-center justify-between gap-2 pt-2">{action}</div>

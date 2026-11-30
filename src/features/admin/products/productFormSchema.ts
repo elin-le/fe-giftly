@@ -59,6 +59,7 @@ const variantSchema = z.object({
   label: z.string().optional(),
   sku: z.string().trim().min(1, 'SKU không được để trống').max(255, 'SKU quá dài'),
   price: z.coerce.number<string | number>({ error: 'Giá phải là số' }).int('Giá phải là số nguyên').min(1000, 'Giá tối thiểu 1.000₫'),
+  costPrice: z.string().refine((v) => isBlank(v) || (Number.isFinite(Number(v)) && Number(v) >= 0), 'Giá vốn không được âm'),
   stockQuantity: z.coerce.number<string | number>({ error: 'Tồn kho phải là số' }).int('Tồn kho phải là số nguyên').min(0, 'Tồn kho không được âm'),
   status: z.enum(PRODUCT_STATUSES),
   /** optionId → valueId */
@@ -71,6 +72,7 @@ const variantSchema = z.object({
   weightUnit: z.enum(WEIGHT_UNITS),
   hasPolicy: z.boolean(),
   isPerishable: z.boolean(),
+  isBulky: z.boolean(),
   shelfLifeHours: z.string().refine((v) => isIntText(v, 1), 'Số giờ nguyên dương'),
   returnPolicy: z.enum([...RETURN_POLICIES, '']),
   advancePaymentPercent: z.string().refine((v) => isBlank(v) || (Number.isFinite(Number(v)) && Number(v) >= 0 && Number(v) <= 100), 'Từ 0 đến 100'),
@@ -200,9 +202,9 @@ export type VariantFormInput = ProductFormInput['variants'][number]
 export const newId = (): string => crypto.randomUUID()
 
 export const emptyVariantForm = (overrides: Partial<VariantFormInput> = {}): VariantFormInput => ({
-  sku: '', price: '', stockQuantity: 0, status: 'AVAILABLE', optionChoices: {},
+  sku: '', price: '', costPrice: '', stockQuantity: 0, status: 'AVAILABLE', optionChoices: {},
   length: '', width: '', height: '', dimensionUnit: 'CM', weightValue: '', weightUnit: 'G',
-  hasPolicy: false, isPerishable: false, shelfLifeHours: '', returnPolicy: '', advancePaymentPercent: '',
+  hasPolicy: false, isPerishable: false, isBulky: false, shelfLifeHours: '', returnPolicy: '', advancePaymentPercent: '',
   innerLength: '', innerWidth: '', innerHeight: '', innerUnit: 'CM', maxWeightValue: '', maxWeightUnit: 'KG',
   components: [], optionGroups: [], ...overrides,
 })
@@ -229,6 +231,7 @@ export function toFormValues(product?: Product): ProductFormInput {
       const policy = variant.policy
       return emptyVariantForm({
         id: variant.id, label: getVariantLabel(product, variant) ?? undefined, sku: variant.sku, price: variant.basePrice ?? variant.price,
+        costPrice: variant.costPrice === null || variant.costPrice === undefined ? '' : String(variant.costPrice),
         stockQuantity: variant.stockQuantity, status: variant.status,
         optionChoices: Object.fromEntries(product.options.flatMap((option) => {
           const chosen = option.values.find((entry) => variant.optionValueIds.includes(entry.id))
@@ -236,7 +239,7 @@ export function toFormValues(product?: Product): ProductFormInput {
         })),
         length: text(variant.dimensions?.length), width: text(variant.dimensions?.width), height: text(variant.dimensions?.height),
         dimensionUnit: variant.dimensions?.unit ?? 'CM', weightValue: text(variant.weight?.value), weightUnit: variant.weight?.unit ?? 'G',
-        hasPolicy: policy !== null, isPerishable: policy?.isPerishable ?? false, shelfLifeHours: text(policy?.shelfLifeHours),
+        hasPolicy: policy !== null, isPerishable: policy?.isPerishable ?? false, isBulky: policy?.isBulky ?? false, shelfLifeHours: text(policy?.shelfLifeHours),
         returnPolicy: policy?.returnPolicy ?? '', advancePaymentPercent: text(policy?.advancePaymentPercent),
         innerLength: text(inner?.length), innerWidth: text(inner?.width), innerHeight: text(inner?.height), innerUnit: inner?.unit ?? 'CM',
         maxWeightValue: text(maxWeight?.value), maxWeightUnit: maxWeight?.unit ?? 'KG',
@@ -267,12 +270,15 @@ function toVariantInput(variant: ProductFormValues['variants'][number], options:
   return {
     ...(variant.id ? { id: variant.id } : {}),
     sku: variant.sku, price: variant.price, stockQuantity: variant.stockQuantity, status: variant.status,
+    ...(isBlank(variant.costPrice) ? {} : { costPrice: Number(variant.costPrice) }),
     optionValueIds: options.flatMap((option) => (variant.optionChoices[option.id] ? [variant.optionChoices[option.id] as string] : [])),
     dimensions: toDimensions(variant.length, variant.width, variant.height, variant.dimensionUnit),
     weight: toWeight(variant.weightValue, variant.weightUnit),
     policy: variant.hasPolicy
       ? {
-          isPerishable: variant.isPerishable, shelfLifeHours: num(variant.shelfLifeHours),
+          isPerishable: variant.isPerishable,
+          ...(variant.isBulky ? { isBulky: true } : {}),
+          shelfLifeHours: num(variant.shelfLifeHours),
           returnPolicy: variant.returnPolicy === '' ? null : variant.returnPolicy, advancePaymentPercent: num(variant.advancePaymentPercent),
         }
       : null,

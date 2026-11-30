@@ -5,6 +5,7 @@ import { useAddresses } from '@/features/addresses/hooks/useAddresses'
 import { selectCartIsEmpty, useCartStore } from '@/features/cart/cartStore'
 import { ordersApi } from '@/features/orders/api/ordersApi'
 import type { Order, PaymentMethod } from '@/features/orders/types'
+import { getVisitorId } from '@/lib/visitor'
 
 export type CheckoutStep = 'editing' | 'confirming' | 'submitting' | 'success'
 
@@ -52,7 +53,7 @@ export function useCheckout() {
     setError(null)
 
     try {
-      const placed = await ordersApi.create({ addressId: address.id, paymentMethod })
+      const placed = await ordersApi.create({ addressId: address.id, paymentMethod, visitorId: getVisitorId() })
       setOrder(placed)
       setStep('success')
       void useCartStore.getState().load() // server đã làm rỗng giỏ

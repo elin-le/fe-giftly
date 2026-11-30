@@ -140,6 +140,7 @@ export interface Order {
 export interface CreateOrderPayload {
   addressId: string
   paymentMethod: PaymentMethod
+  visitorId?: string
 }
 
 /** `review`: gắn với dòng đơn HOẶC thành phần trong set/hộp (nhưng không cả hai). */

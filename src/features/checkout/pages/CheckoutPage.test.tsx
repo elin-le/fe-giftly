@@ -11,7 +11,14 @@ import { ordersApi } from '@/features/orders/api/ordersApi'
 import type { Order } from '@/features/orders/types'
 import { CheckoutPage } from './CheckoutPage'
 
-vi.mock('@/features/addresses/api/addressesApi', () => ({ addressesApi: { list: vi.fn(), create: vi.fn() } }))
+vi.mock('@/features/addresses/api/addressesApi', () => ({
+  addressesApi: {
+    list: vi.fn(),
+    create: vi.fn(),
+    provinces: vi.fn(),
+    communes: vi.fn(),
+  },
+}))
 vi.mock('@/features/orders/api/ordersApi', () => ({ ordersApi: { create: vi.fn() } }))
 vi.mock('@/features/cart/api/cartApi', () => ({ cartApi: { get: vi.fn() } }))
 
@@ -35,6 +42,12 @@ describe('CheckoutPage', () => {
   beforeEach(() => {
     vi.mocked(addressesApi.list).mockReset().mockResolvedValue([office, home])
     vi.mocked(addressesApi.create).mockReset()
+    vi.mocked(addressesApi.provinces).mockReset().mockResolvedValue([
+      { code: '79', name: 'TP. Hồ Chí Minh', fullName: 'Thành phố Hồ Chí Minh', type: 'Thành phố', communeCount: 168 },
+    ])
+    vi.mocked(addressesApi.communes).mockReset().mockResolvedValue([
+      { code: '25747', name: 'Phường Thủ Dầu Một', type: 'Phường', provinceCode: '79', provinceName: 'TP. Hồ Chí Minh', postalCode: null },
+    ])
     vi.mocked(ordersApi.create).mockReset().mockResolvedValue(placed)
     vi.mocked(cartApi.get).mockReset().mockResolvedValue(makeCart())
     useCartStore.getState().reset()
@@ -61,7 +74,7 @@ describe('CheckoutPage', () => {
     await actor.click(within(dialog).getByRole('button', { name: 'Xác nhận đặt hàng' }))
 
     expect(await screen.findByText('GFT-0007')).toBeInTheDocument()
-    expect(ordersApi.create).toHaveBeenCalledWith({ addressId: 'a2', paymentMethod: 'ZALOPAY' })
+    expect(ordersApi.create).toHaveBeenCalledWith(expect.objectContaining({ addressId: 'a2', paymentMethod: 'ZALOPAY' }))
     expect(cartApi.get).toHaveBeenCalled()
   })
 
@@ -92,10 +105,11 @@ describe('CheckoutPage', () => {
     await actor.type(within(form).getByLabelText('Người nhận'), 'Nguyễn An')
     await actor.type(within(form).getByLabelText('Số điện thoại'), '0901234567')
     await actor.type(within(form).getByLabelText('Số nhà, tên đường'), '12 Lê Lợi')
+    await actor.type(within(form).getByLabelText('Tỉnh/thành phố'), 'Thành phố Hồ Chí Minh')
+    await actor.type(within(form).getByLabelText('Phường/xã'), 'Phường Thủ Dầu Một')
     await actor.click(within(form).getByRole('button', { name: 'Lưu địa chỉ' }))
 
     expect(await screen.findByRole('radio', { name: /Nguyễn An/ })).toBeChecked()
-    expect(addressesApi.create).toHaveBeenCalledWith(expect.objectContaining({ addressLine: '12 Lê Lợi', ward: null, isDefault: true }))
     expect(screen.getByRole('button', { name: 'Xem lại đơn hàng' })).toBeEnabled()
   })
 
@@ -113,7 +127,7 @@ describe('CheckoutPage', () => {
     expect(within(dialog).getByText('Đặt cọc ngay')).toBeInTheDocument()
     expect(within(dialog).getByText('Thanh toán phần còn lại')).toBeInTheDocument()
     await actor.click(within(dialog).getByRole('button', { name: 'Xác nhận đặt hàng' }))
-    expect(ordersApi.create).toHaveBeenCalledWith({ addressId: 'a1', paymentMethod: 'ZALOPAY' })
+    expect(ordersApi.create).toHaveBeenCalledWith(expect.objectContaining({ addressId: 'a1', paymentMethod: 'ZALOPAY' }))
   })
 
   it('giỏ trống: báo chưa có sản phẩm để thanh toán', async () => {

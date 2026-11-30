@@ -129,6 +129,7 @@ export interface ProductOption {
 /** `product_variant_policy`: hạn dùng, đổi trả, đặt cọc. */
 export interface VariantPolicy {
   isPerishable: boolean
+  isBulky?: boolean
   shelfLifeHours: number | null
   returnPolicy: ReturnPolicy | null
   /** 0–100; null nghĩa là không đặt cọc. */
@@ -205,6 +206,8 @@ export interface ProductVariant {
   price: number
   /** Giá gốc admin nhập (`price` của BE); chỉnh sửa ở admin dùng giá này, không dùng `price`. */
   basePrice?: number
+  /** Giá vốn admin nhập; public có thể không trả. */
+  costPrice?: number | null
   stockQuantity: number
   status: ProductStatus
   dimensions: Dimensions | null
@@ -298,6 +301,7 @@ export interface VariantInput {
   id?: string
   sku: string
   price: number
+  costPrice?: number | null
   stockQuantity: number
   status: ProductStatus
   /** Mỗi tuỳ chọn của sản phẩm đúng một giá trị. */

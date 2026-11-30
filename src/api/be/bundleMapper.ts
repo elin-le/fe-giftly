@@ -5,6 +5,7 @@ import { toDimensionUnit, toWeightUnit } from './productMapper'
 /** DTO của `/bundles/variants/{id}/...` (API_DOCUMENTATION 5.12). */
 export interface BePolicy {
   isPerishable: boolean
+  isBulky?: boolean
   shelfLifeHours: number | null
   returnPolicy: VariantPolicy['returnPolicy']
   advancePaymentPercent: number | null
@@ -39,6 +40,7 @@ export interface BeOptionGroup {
 
 export const mapPolicy = (raw: BePolicy): VariantPolicy => ({
   isPerishable: raw.isPerishable,
+  isBulky: raw.isBulky ?? false,
   shelfLifeHours: raw.shelfLifeHours,
   returnPolicy: raw.returnPolicy,
   advancePaymentPercent: raw.advancePaymentPercent,

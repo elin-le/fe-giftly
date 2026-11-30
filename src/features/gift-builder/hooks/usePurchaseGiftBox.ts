@@ -6,6 +6,7 @@ import { useAddresses } from '@/features/addresses/hooks/useAddresses'
 import type { Address } from '@/features/addresses/types'
 import { selectIsAuthenticated, useAuthStore } from '@/stores/authStore'
 import { notify } from '@/lib/notify'
+import { getVisitorId } from '@/lib/visitor'
 import { giftBoxApi } from '../api/giftBoxApi'
 import { useGiftBuilderStore } from '../giftBuilderStore'
 import { toPayload } from '../giftBox'
@@ -45,7 +46,7 @@ export function usePurchaseGiftBox() {
       const purchase = async () => {
         const config = savedConfig?.signature === signature ? savedConfig : await giftBoxApi.create(payload)
         if (savedConfig?.signature !== signature) setSavedConfig({ id: config.id, signature })
-        const order = await giftBoxApi.purchase(config.id, addressId)
+        const order = await giftBoxApi.purchase(config.id, addressId, getVisitorId())
         reset()
         notify.success(`Đã tạo đơn hàng ${order.orderNumber}`)
         navigate('/orders', { state: { createdOrderId: order.id } })

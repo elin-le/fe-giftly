@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toApiError } from '@/api/errors'
 import { Button } from '@/components/ui/button'
@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { addressesApi } from '../api/addressesApi'
 import { addressSchema, toAddressInput, type AddressFormOutput, type AddressFormValues } from '../addressSchema'
 import type { Address } from '../types'
+import type { Commune, Province } from '../types'
 
 interface AddressFormProps {
   /** Địa chỉ đầu tiên của người dùng luôn là mặc định. */
@@ -18,14 +19,62 @@ interface AddressFormProps {
 
 export function AddressForm({ isFirstAddress, onCreated, onCancel }: AddressFormProps) {
   const [serverError, setServerError] = useState<string | null>(null)
+  const [provinces, setProvinces] = useState<Province[]>([])
+  const [communes, setCommunes] = useState<Commune[]>([])
+  const [communeSearch, setCommuneSearch] = useState('')
+  const [provinceSearch, setProvinceSearch] = useState('')
+  const [locationError, setLocationError] = useState<string | null>(null)
   const {
     register,
     handleSubmit,
+    setValue,
+    watch,
+    resetField,
     formState: { errors, isSubmitting },
   } = useForm<AddressFormValues, unknown, AddressFormOutput>({
     resolver: zodResolver(addressSchema),
-    defaultValues: { recipientName: '', phone: '', addressLine: '', ward: '', district: '', city: '', isDefault: isFirstAddress },
+    defaultValues: { recipientName: '', phone: '', addressLine: '', provinceCode: '', communeCode: '', isDefault: isFirstAddress },
   })
+  const provinceCode = watch('provinceCode')
+
+  useEffect(() => {
+    void addressesApi.provinces().then(setProvinces).catch((error) => setLocationError(toApiError(error).message))
+  }, [])
+
+  useEffect(() => {
+    if (!provinceCode) {
+      setCommunes([])
+      resetField('communeCode')
+      return
+    }
+    setLocationError(null)
+    void addressesApi.communes(provinceCode)
+      .then(setCommunes)
+      .catch((error) => setLocationError(toApiError(error).message))
+  }, [provinceCode, resetField])
+
+  const filteredProvinces = useMemo(
+    () => provinces.filter((province) => province.fullName.toLocaleLowerCase('vi').includes(provinceSearch.trim().toLocaleLowerCase('vi'))),
+    [provinces, provinceSearch],
+  )
+  const filteredCommunes = useMemo(
+    () => communes.filter((commune) => commune.name.toLocaleLowerCase('vi').includes(communeSearch.trim().toLocaleLowerCase('vi'))),
+    [communes, communeSearch],
+  )
+
+  const selectProvince = (name: string) => {
+    setProvinceSearch(name)
+    const province = provinces.find((item) => item.fullName === name || item.name === name)
+    setValue('provinceCode', province?.code ?? '', { shouldValidate: true })
+    setValue('communeCode', '')
+    setCommuneSearch('')
+  }
+
+  const selectCommune = (name: string) => {
+    setCommuneSearch(name)
+    const commune = communes.find((item) => item.name === name)
+    setValue('communeCode', commune?.code ?? '', { shouldValidate: true })
+  }
 
   const submit = async (values: AddressFormOutput) => {
     setServerError(null)
@@ -49,17 +98,46 @@ export function AddressForm({ isFirstAddress, onCreated, onCancel }: AddressForm
       <FormField id="addressLine" label="Số nhà, tên đường" required error={errors.addressLine?.message}>
         <Input id="addressLine" autoComplete="street-address" {...register('addressLine')} />
       </FormField>
-      <div className="grid gap-4 sm:grid-cols-3">
-        <FormField id="ward" label="Phường/xã" error={errors.ward?.message}>
-          <Input id="ward" {...register('ward')} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <FormField id="provinceCode" label="Tỉnh/thành phố" required error={errors.provinceCode?.message}>
+          <div>
+            <Input
+              id="provinceCode"
+              list="giftly-provinces"
+              value={provinceSearch}
+              placeholder="Tìm tỉnh/thành..."
+              onChange={(event) => selectProvince(event.target.value)}
+            />
+            <datalist id="giftly-provinces">
+              {filteredProvinces.map((province) => (
+                <option key={province.code} value={province.fullName}>
+                  {province.fullName}
+                </option>
+              ))}
+            </datalist>
+          </div>
         </FormField>
-        <FormField id="district" label="Quận/huyện" error={errors.district?.message}>
-          <Input id="district" {...register('district')} />
-        </FormField>
-        <FormField id="city" label="Tỉnh/thành phố" error={errors.city?.message}>
-          <Input id="city" autoComplete="address-level1" {...register('city')} />
+        <FormField id="communeCode" label="Phường/xã" required error={errors.communeCode?.message}>
+          <div>
+            <Input
+              id="communeCode"
+              list="giftly-communes"
+              value={communeSearch}
+              placeholder={provinceCode ? 'Tìm phường/xã...' : 'Chọn tỉnh/thành trước'}
+              disabled={!provinceCode}
+              onChange={(event) => selectCommune(event.target.value)}
+            />
+            <datalist id="giftly-communes">
+              {filteredCommunes.map((commune) => (
+                <option key={commune.code} value={commune.name}>
+                  {commune.name}
+                </option>
+              ))}
+            </datalist>
+          </div>
         </FormField>
       </div>
+      {locationError && <p role="alert" className="text-sm text-danger">{locationError}</p>}
       {!isFirstAddress && (
         <label className="flex items-center gap-3 text-sm">
           <input type="checkbox" className="size-4 accent-primary" {...register('isDefault')} /> Đặt làm địa chỉ mặc định

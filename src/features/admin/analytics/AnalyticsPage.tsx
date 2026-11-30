@@ -12,6 +12,7 @@ import { adminApi } from '../api/adminApi'
 import { AreaChart } from '../components/charts/AreaChart'
 import { PageHeader } from '../components/PageHeader'
 import { Panel } from '../components/Panel'
+import { BarList } from '../components/charts/BarList'
 
 function toDateInputValue(date: Date): string {
   const year = date.getFullYear()
@@ -83,6 +84,40 @@ export function AnalyticsPage() {
                 orders: point.paidOrderCount,
                 paymentCount: point.paymentCount,
               }))} />
+            </Panel>
+          </Grid>
+          <Grid size={{ xs: 12, md: 6 }}>
+            <Panel title="Doanh thu theo danh mục">
+              <BarList
+                data={data.byCategory.map((item) => ({ label: item.categoryName, value: item.revenue, hint: `${item.unitsSold} sản phẩm đã bán` }))}
+                formatValue={formatCurrency}
+              />
+            </Panel>
+          </Grid>
+          <Grid size={{ xs: 12, md: 6 }}>
+            <Panel title="Doanh thu theo thanh toán">
+              <BarList
+                data={data.byPaymentMethod.map((item) => ({ label: item.paymentMethod, value: item.revenue, hint: `${item.paidOrderCount} đơn đã thanh toán` }))}
+                formatValue={formatCurrency}
+              />
+            </Panel>
+          </Grid>
+          <Grid size={{ xs: 12, md: 6 }}>
+            <Panel title="Hiệu quả sản phẩm">
+              <BarList
+                data={data.products.products.slice(0, 10).map((item) => ({ label: item.productName, value: item.revenue, hint: `${item.unitsSold} đã bán · ${item.performanceSegment}` }))}
+                formatValue={formatCurrency}
+              />
+            </Panel>
+          </Grid>
+          <Grid size={{ xs: 12, md: 6 }}>
+            <Panel title="Khách hàng">
+              <Stack spacing={1}>
+                <Metric label="Khách mới" value={data.customerSummary?.newCustomers ?? 0} />
+                <Metric label="Khách quay lại" value={data.customerSummary?.returningCustomers ?? 0} />
+                <Metric label="Tỷ lệ giữ chân" value={`${data.customerSummary?.retentionRatePercent ?? 0}%`} />
+                <Metric label="Giá trị vòng đời trung bình" value={formatCurrency(data.customerSummary?.averageCustomerLifetimeValue ?? 0)} />
+              </Stack>
             </Panel>
           </Grid>
         </Grid>

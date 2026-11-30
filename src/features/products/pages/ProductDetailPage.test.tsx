@@ -38,6 +38,7 @@ const sibling = makeProduct({ id: 'p2', name: 'Xà phòng', categoryId: 'c1', st
 function renderPage(product: Product) {
   vi.spyOn(productsApi, 'get').mockResolvedValue(product)
   vi.spyOn(productsApi, 'list').mockResolvedValue([product, sibling])
+  vi.spyOn(productsApi, 'recordView').mockResolvedValue(undefined)
   vi.spyOn(reviewsApi, 'listForProduct').mockResolvedValue(emptyReviewPage)
   render(
     <MemoryRouter initialEntries={[`/products/${product.id}`]}>

@@ -55,6 +55,11 @@ FE tải ảnh thẳng lên Cloudinary (unsigned preset: `VITE_CLOUDINARY_CLOUD_
 Ảnh review dùng cùng unsigned preset, lưu trong thư mục `giftly/reviews`; FE gửi tối đa 3 cặp `{publicId, secureUrl}` trong JSON và hiển thị các URL `imageUrls` BE trả về.
 
 ## Cập nhật theo API_DOCUMENTATION mới nhất
+- Danh mục địa chỉ công khai: `GET /locations/provinces`, `GET /locations/provinces/{provinceCode}/communes`; FE tạo/sửa địa chỉ gửi `provinceCode` + `communeCode`, chỉ ô số nhà/tên đường là nhập tay.
+- CRUD địa chỉ: `POST/GET/PUT/DELETE /addresses`, `PUT /addresses/{id}/set-default`. Gateway bám các route này và map đầy đủ mã/tên tỉnh, xã.
+- Analytics admin: gateway gom overview, doanh thu ngày, so sánh, doanh thu danh mục/thanh toán, product performance, customer summary/RFM. Trang admin hiển thị các cụm số liệu mới.
+- Product view: FE tạo visitor UUID ổn định trong `localStorage`, ghi `POST /products/{id}/views` và truyền cùng `visitorId` khi đặt hàng/hộp custom để đối soát chuyển đổi.
+- Admin variant nhận `costPrice` và policy `isBulky`; FE thêm ô giá vốn và cờ cồng kềnh trong form biến thể.
 - `POST /auth/refresh` đã có (đọc cookie, trả `{accessToken,email,fullName}`); gateway dựng lại phiên bằng `GET /users/me`.
 - Danh sách admin trả `{content,totalPages,number}` (không có `last`) → duyệt theo `totalPages`.
 - Admin gift-box requests trả `PageResponse` và hỗ trợ CRUD; FE gọi `PATCH /admin/gift-box-requests/{id}/review` với `{status,note}`. Analytics dùng `from`/`to` inclusive trên overview và doanh thu ngày.
