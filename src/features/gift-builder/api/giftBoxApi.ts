@@ -25,8 +25,8 @@ export const giftBoxApi = {
   update: (id: string, payload: GiftBoxPayload) =>
     apiClient.put<unknown>(`/gift-box-configs/${id}`, payload).then((res) => ensureObject<GiftBoxView>(res.data, VIEW_KEYS)),
 
-  purchase: (id: string, addressId: string) =>
-    apiClient.post<unknown>(`/gift-boxes/${id}/purchase`, { addressId, quantity: 1 }).then((res) => ensureObject<Order>(res.data, ['id', 'orderNumber', 'items'])),
+  purchase: (id: string, addressId: string, visitorId?: string) =>
+    apiClient.post<unknown>(`/gift-boxes/${id}/purchase`, { addressId, quantity: 1, ...(visitorId ? { visitorId } : {}) }).then((res) => ensureObject<Order>(res.data, ['id', 'orderNumber', 'items'])),
 
   /** Admin: danh sách yêu cầu hộp quà có lọc trạng thái và phân trang. */
   listRequests: (query: { page: number; size: number; status?: GiftBoxRequest['view']['reviewStatus'] }) =>

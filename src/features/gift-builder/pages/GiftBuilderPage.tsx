@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { formatCurrency } from '@/lib/format'
@@ -25,13 +25,14 @@ export function GiftBuilderPage() {
   const catalog = useBuilderCatalog()
   const { draft, chooseBox, setItemQuantity, toggleItem, setCardMessage } = useGiftBuilderStore()
   const [searchParams, setSearchParams] = useSearchParams()
+  const initialDraftHadBox = useRef(draft.box !== null)
   const purchase = usePurchaseGiftBox()
   const edit = useEditGiftBox(catalog)
   const showDraftOverview = searchParams.get('draft') === '1' && (draft.box !== null || draft.items.length > 0)
 
   // Bước nằm trên URL (`?step=items`) để khi xem chi tiết một sản phẩm rồi bấm quay lại, khách về đúng bước đang làm.
   const stepFromUrl = BUILDER_STEPS.findIndex((candidate) => candidate.id === searchParams.get('step'))
-  const requestedIndex = stepFromUrl >= 0 ? stepFromUrl : draft.box ? 1 : 0
+  const requestedIndex = stepFromUrl >= 0 ? stepFromUrl : initialDraftHadBox.current ? 1 : 0
   const maxReachable = getMaxReachableIndex(draft)
   // Bản nháp có thể đổi (vd. bỏ hết món) nên luôn kẹp bước hiện tại trong phạm vi cho phép.
   const stepIndex = Math.min(requestedIndex, maxReachable)

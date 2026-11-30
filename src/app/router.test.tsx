@@ -9,7 +9,9 @@ import { appRoutes } from './router'
 vi.mock('@/features/cart/api/cartApi', () => ({ cartApi: { get: vi.fn() } }))
 vi.mock('@/features/products/api/productsApi', () => ({ productsApi: { list: vi.fn(), categories: vi.fn() } }))
 vi.mock('@/features/orders/api/ordersApi', () => ({ ordersApi: { listMine: vi.fn().mockResolvedValue([]) } }))
-vi.mock('@/features/addresses/api/addressesApi', () => ({ addressesApi: { list: vi.fn().mockResolvedValue([]) } }))
+vi.mock('@/features/addresses/api/addressesApi', () => ({
+  addressesApi: { list: vi.fn().mockResolvedValue([]), provinces: vi.fn().mockResolvedValue([]), communes: vi.fn().mockResolvedValue([]) },
+}))
 
 const customer = { id: 'u1', email: 'an@example.com', fullName: 'An', phone: null, status: 'ACTIVE', roles: ['ROLE_USER'] } as const
 

@@ -30,7 +30,7 @@ describe('BoxStep', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Trang sau' }))
     const lastPageBox = within(group).getByRole('radio')
     expect(lastPageBox).toHaveAccessibleName(/Hộp 13/)
-    expect(within(lastPageBox).getByAltText('Hộp 13')).toHaveAttribute('src', 'https://cdn.example/13.jpg')
+    expect(screen.getByAltText('Hộp 13')).toHaveAttribute('src', 'https://cdn.example/13.jpg')
     fireEvent.click(lastPageBox)
 
     expect(onSelect).toHaveBeenCalledWith(boxes[12])

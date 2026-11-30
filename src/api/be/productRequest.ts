@@ -10,6 +10,7 @@ function variantBody(variant: VariantInput, images: ImageInput[]) {
   return {
     sku: variant.sku,
     price: variant.price,
+    ...(variant.costPrice !== undefined && { costPrice: variant.costPrice }),
     stockQuantity: variant.stockQuantity,
     status: variant.status,
     length: d?.length ?? null,
@@ -26,7 +27,7 @@ function variantBody(variant: VariantInput, images: ImageInput[]) {
           maxWeight: box.maxWeight?.value ?? null, weightUnit: box.maxWeight ? lower(box.maxWeight.unit) : null,
         }
       : null,
-    variantPolicy: p ? { isPerishable: p.isPerishable, shelfLifeHours: p.shelfLifeHours, returnPolicy: p.returnPolicy, advancePaymentPercent: p.advancePaymentPercent } : null,
+    variantPolicy: p ? { isPerishable: p.isPerishable, isBulky: p.isBulky, shelfLifeHours: p.shelfLifeHours, returnPolicy: p.returnPolicy, advancePaymentPercent: p.advancePaymentPercent } : null,
     images: imageBodies(images),
   }
 }

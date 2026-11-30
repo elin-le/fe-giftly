@@ -42,8 +42,8 @@ async function myOrders(ctx: Ctx): Promise<Order[]> {
 
 /** BE tạo đơn bằng `addressId`, rồi thanh toán là một lời gọi riêng (`POST /payments`). */
 async function placeOrder(ctx: Ctx): Promise<Order> {
-  const { addressId, paymentMethod } = ctx.body as { addressId: string; paymentMethod: PaymentMethod }
-  const order = mapOrder(await ctx.call<BeOrder>({ method: 'post', url: '/orders', data: { addressId } }), owner())
+  const { addressId, paymentMethod, visitorId } = ctx.body as { addressId: string; paymentMethod: PaymentMethod; visitorId?: string }
+  const order = mapOrder(await ctx.call<BeOrder>({ method: 'post', url: '/orders', data: { addressId, ...(visitorId ? { visitorId } : {}) } }), owner())
   const payment = await ctx.call<BePayment>({ method: 'post', url: '/payments', data: { orderId: order.id, paymentMethod } })
   return { ...order, payments: [mapPayment(payment)] }
 }
@@ -110,6 +110,39 @@ export const commerceRoutes: Route[] = [
 
   { method: 'get', pattern: /^\/addresses$/, handler: addresses },
   { method: 'post', pattern: /^\/addresses$/, handler: createAddress },
+  {
+    method: 'get',
+    pattern: /^\/addresses\/([^/]+)$/,
+    handler: async (ctx, match) => mapAddress(await ctx.call<BeAddress>({ method: 'get', url: `/addresses/${match[1]}` })),
+  },
+  {
+    method: 'put',
+    pattern: /^\/addresses\/([^/]+)\/set-default$/,
+    handler: async (ctx, match) => mapAddress(await ctx.call<BeAddress>({ method: 'put', url: `/addresses/${match[1]}/set-default` })),
+  },
+  {
+    method: 'put',
+    pattern: /^\/addresses\/([^/]+)$/,
+    handler: async (ctx, match) => mapAddress(await ctx.call<BeAddress>({ method: 'put', url: `/addresses/${match[1]}`, data: ctx.body })),
+  },
+  {
+    method: 'delete',
+    pattern: /^\/addresses\/([^/]+)$/,
+    handler: async (ctx, match) => {
+      await ctx.call({ method: 'delete', url: `/addresses/${match[1]}` })
+      return undefined
+    },
+  },
+  {
+    method: 'get',
+    pattern: /^\/locations\/provinces$/,
+    handler: (ctx) => ctx.call({ method: 'get', url: '/locations/provinces' }),
+  },
+  {
+    method: 'get',
+    pattern: /^\/locations\/provinces\/([^/]+)\/communes$/,
+    handler: (ctx, match) => ctx.call({ method: 'get', url: `/locations/provinces/${match[1]}/communes` }),
+  },
 
   {
     method: 'post',
@@ -149,11 +182,11 @@ export const commerceRoutes: Route[] = [
     method: 'post',
     pattern: /^\/gift-boxes\/([^/]+)\/purchase$/,
     handler: async (ctx, match) => {
-      const { addressId, quantity } = ctx.body as { addressId: string; quantity: number }
+      const { addressId, quantity, visitorId } = ctx.body as { addressId: string; quantity: number; visitorId?: string }
       const order = await ctx.call<BeOrder>({
         method: 'post',
         url: `/gift-boxes/${match[1]}/purchase`,
-        data: { addressId, quantity },
+        data: { addressId, quantity, ...(visitorId ? { visitorId } : {}) },
       })
       return mapOrder(order, owner())
     },

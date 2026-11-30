@@ -67,6 +67,14 @@ export const catalogRoutes: Route[] = [
   { method: 'get', pattern: /^\/products$/, handler: list },
   { method: 'get', pattern: /^\/products\/featured$/, handler: featured },
   { method: 'get', pattern: /^\/products\/([^/]+)$/, handler: detail },
+  {
+    method: 'post',
+    pattern: /^\/products\/([^/]+)\/views$/,
+    handler: async (ctx, match) => {
+      await ctx.call({ method: 'post', url: `/products/${match[1]}/views`, data: ctx.body })
+      return null
+    },
+  },
   { method: 'post', pattern: /^\/products$/, handler: createProductRoute },
   { method: 'put', pattern: /^\/products\/([^/]+)$/, handler: updateProductRoute },
   {

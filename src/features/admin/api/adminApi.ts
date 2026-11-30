@@ -11,7 +11,7 @@ export const adminApi = {
   dashboard: () => apiClient.get<unknown>('/admin/dashboard').then((res) => ensureObject<DashboardStats>(res.data, ['kpis', 'revenueByDay'])),
 
   analytics: (from: string, to: string) =>
-    apiClient.get<unknown>('/admin/analytics', { params: { from, to } }).then((res) => ensureObject<AdminAnalytics>(res.data, ['overview', 'dailyRevenue'])),
+    apiClient.get<unknown>('/admin/analytics', { params: { from, to } }).then((res) => ensureObject<AdminAnalytics>(res.data, ['overview', 'dailyRevenue', 'comparison', 'byCategory', 'byPaymentMethod', 'products', 'customerSummary', 'rfmCustomers'])),
 
   createCategory: (input: CategoryInput) => apiClient.post<Category>('/categories', input).then((res) => res.data),
   updateCategory: (id: string, input: CategoryInput) => apiClient.put<Category>(`/categories/${id}`, input).then((res) => res.data),

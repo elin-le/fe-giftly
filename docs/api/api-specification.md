@@ -64,7 +64,12 @@ interface Bundle {
   }[]
 }
 
-interface Address { id; recipientName; phone; addressLine; ward|null; district|null; city|null; isDefault }
+interface Address {
+  id; recipientName; phone; addressLine; ward: string|null; district: string|null; city: string|null; isDefault
+  provinceCode: string|null; provinceName: string|null; communeCode: string|null; communeName: string|null
+}
+interface Province { code; name; fullName; type; communeCount }
+interface Commune { code; name; type; provinceCode; provinceName; postalCode: string | null }
 
 // ── Hộp quà tùy chỉnh ────────────────────────────────────────────────
 interface GiftBoxLine {

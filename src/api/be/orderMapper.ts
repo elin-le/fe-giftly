@@ -11,6 +11,10 @@ export interface BeAddress {
   district?: string | null
   city?: string | null
   isDefault?: boolean
+  provinceCode?: string | null
+  provinceName?: string | null
+  communeCode?: string | null
+  communeName?: string | null
 }
 export interface BeOrderItem {
   id: string
@@ -57,6 +61,10 @@ export const mapAddress = (raw: BeAddress): Address => ({
   district: raw.district ?? null,
   city: raw.city ?? null,
   isDefault: raw.isDefault ?? false,
+  provinceCode: raw.provinceCode ?? null,
+  provinceName: raw.provinceName ?? null,
+  communeCode: raw.communeCode ?? null,
+  communeName: raw.communeName ?? null,
 })
 
 const mapComponent = (raw: NonNullable<BeOrderItem['components']>[number]): OrderItemComponent => ({

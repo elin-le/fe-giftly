@@ -10,11 +10,15 @@ interface ProductGridProps {
   onQuickAdd: (product: Product) => void
   onRetry: () => void
   isHot?: boolean
+  /** Ghi đè số cột (lớp Tailwind) khi lưới nằm cạnh thanh lọc. */
+  columnsClassName?: string
 }
 
-const GRID_CLASS = 'grid grid-cols-1 gap-5 min-[480px]:grid-cols-2 lg:grid-cols-3'
+const DEFAULT_COLUMNS = 'grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3'
 
-export function ProductGrid({ products, isLoading, error, onQuickAdd, onRetry, isHot = false }: ProductGridProps) {
+export function ProductGrid({ products, isLoading, error, onQuickAdd, onRetry, isHot = false, columnsClassName = DEFAULT_COLUMNS }: ProductGridProps) {
+  const gridClass = `grid gap-5 ${columnsClassName}`
+
   if (error) {
     return (
       <div role="alert" className="grid place-items-center gap-3 rounded-card border border-danger/40 p-10 text-center">
@@ -28,7 +32,7 @@ export function ProductGrid({ products, isLoading, error, onQuickAdd, onRetry, i
 
   if (isLoading) {
     return (
-      <div className={GRID_CLASS} aria-busy="true" aria-label="Đang tải sản phẩm">
+      <div className={gridClass} aria-busy="true" aria-label="Đang tải sản phẩm">
         {Array.from({ length: 6 }, (_, index) => (
           <div key={index} className="h-80 animate-pulse rounded-card bg-surface-raised" />
         ))}
@@ -46,18 +50,9 @@ export function ProductGrid({ products, isLoading, error, onQuickAdd, onRetry, i
   }
 
   return (
-    <motion.div
-      className={GRID_CLASS}
-      initial="hidden"
-      animate="show"
-      variants={{ show: { transition: { staggerChildren: 0.06 } } }}
-    >
+    <motion.div className={gridClass} initial="hidden" animate="show" variants={{ show: { transition: { staggerChildren: 0.06 } } }}>
       {products.map((product) => (
-        <motion.div
-          key={product.id}
-          className="h-full"
-          variants={{ hidden: { opacity: 0, y: 20 }, show: { opacity: 1, y: 0 } }}
-        >
+        <motion.div key={product.id} className="h-full" variants={{ hidden: { opacity: 0, y: 20 }, show: { opacity: 1, y: 0 } }}>
           <ProductCard product={product} onQuickAdd={onQuickAdd} isHot={isHot} />
         </motion.div>
       ))}
