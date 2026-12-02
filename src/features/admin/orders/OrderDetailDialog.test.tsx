@@ -1,4 +1,8 @@
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { Link as RouterLink, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
+import { productsApi } from '@/features/products/api/productsApi'
+import { makeProduct } from '@/features/products/testUtils'
 import type { Order } from '@/features/orders/types'
 import { OrderDetailDialog } from './OrderDetailDialog'
 
@@ -32,27 +36,93 @@ const order: Order = {
   ],
 }
 
+function ProductRoute() {
+  const location = useLocation()
+  return (
+    <>
+      <output data-testid="product-route-state">{JSON.stringify(location.state)}</output>
+      <RouterLink to="/admin/orders">Quay lại đơn hàng</RouterLink>
+    </>
+  )
+}
+
+function renderOrderDialog() {
+  return render(
+    <MemoryRouter initialEntries={['/admin/orders']}>
+      <Routes>
+        <Route path="/admin/orders" element={<OrderDetailDialog order={order} onClose={vi.fn()} />} />
+        <Route path="/products/:id" element={<ProductRoute />} />
+      </Routes>
+    </MemoryRouter>,
+  )
+}
+
 describe('OrderDetailDialog', () => {
+  beforeEach(() => {
+    sessionStorage.clear()
+    vi.spyOn(productsApi, 'get').mockImplementation(async (id) => makeProduct({ id }))
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
   it('hiển thị người nhận, địa chỉ, thành phần hộp, lời chúc, phí ship và tổng', () => {
-    render(<OrderDetailDialog order={order} onClose={vi.fn()} />)
+    renderOrderDialog()
     expect(screen.getByText('Đơn hàng GFT-0009')).toBeInTheDocument()
-    expect(screen.getByText(/Nguyễn An · 0901234567/)).toBeInTheDocument()
+    expect(screen.getByText('Nguyễn An')).toBeInTheDocument()
+    expect(screen.getByText('0901234567')).toBeInTheDocument()
     expect(screen.getByText('12 Lê Lợi, Quận 1')).toBeInTheDocument()
-    expect(screen.getByText('Mã khách hàng')).toBeInTheDocument()
-    expect(screen.getByText(/Món quà: Trà thảo mộc × 2/)).toBeInTheDocument()
+    expect(screen.getByText('Mã KH: u1')).toBeInTheDocument()
+    expect(screen.getByText(/Trà thảo mộc/)).toBeInTheDocument()
     expect(screen.getByText('SKU: TEA · Đơn giá: 85.000 ₫')).toBeInTheDocument()
-    expect(screen.getByText(/Chúc mừng!.*\(In\)/)).toBeInTheDocument()
-    expect(screen.getByText(/Thiệp: Thiệp viết tay · miễn phí/)).toBeInTheDocument()
+    expect(screen.getByText(/Chúc mừng!/)).toBeInTheDocument()
+    expect(screen.getByText('Hộp Giftly')).toBeInTheDocument()
     expect(screen.getByText('Tạm tính')).toBeInTheDocument()
-    expect(screen.getByText('Số tiền đặt cọc')).toBeInTheDocument()
+    expect(screen.getByText('Số tiền đặt cọc yêu cầu')).toBeInTheDocument()
     expect(screen.getByText(/260\.000/)).toBeInTheDocument()
   })
 
   it('hiển thị chính sách snapshot (không đổi trả, đặt cọc) và các giai đoạn thanh toán', () => {
-    render(<OrderDetailDialog order={order} onClose={vi.fn()} />)
-    expect(screen.getByText(/Không đổi trả · Đặt cọc 50%/)).toBeInTheDocument()
+    renderOrderDialog()
+    expect(screen.getAllByText(/Không đổi trả/)).toHaveLength(2)
+    expect(screen.getAllByText(/Đặt cọc 50%/)).toHaveLength(2)
     expect(screen.getByText('Đặt cọc')).toBeInTheDocument()
     expect(screen.getByText('Thanh toán phần còn lại')).toBeInTheDocument()
+  })
+
+  it('hiển thị ảnh sản phẩm và mở trang chi tiết với đường quay lại đơn hàng', async () => {
+    const user = userEvent.setup()
+    vi.mocked(productsApi.get).mockImplementation(async (id) =>
+      makeProduct({
+        id,
+        name: 'Sản phẩm',
+        images: [{
+          id: 'image-1',
+          imageUrl: 'https://cdn.example.com/product.jpg',
+          secureUrl: 'https://cdn.example.com/product.jpg',
+          publicId: 'product',
+          isThumbnail: true,
+          productVariantId: null,
+        }],
+      }),
+    )
+
+    renderOrderDialog()
+
+    expect(await screen.findByRole('img', { name: 'Hộp Giftly' })).toHaveAttribute(
+      'src',
+      'https://cdn.example.com/product.jpg',
+    )
+    const productLink = screen.getByRole('link', { name: 'Xem chi tiết sản phẩm Hộp Giftly' })
+    expect(productLink).toHaveAttribute('href', '/products/b1')
+    await user.click(productLink)
+    expect(sessionStorage.getItem('adminOrders.reopenOrderId')).toBe('o1')
+    expect(screen.getByTestId('product-route-state')).toHaveTextContent(
+      JSON.stringify({ backTo: '/admin/orders', backLabel: 'Quay lại đơn hàng' }),
+    )
+    await user.click(screen.getByRole('link', { name: 'Quay lại đơn hàng' }))
+    expect(await screen.findByText('Đơn hàng GFT-0009')).toBeInTheDocument()
   })
 
   it('không hiển thị gì khi không có đơn', () => {

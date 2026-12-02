@@ -80,7 +80,7 @@ flowchart LR
 - **Quy tắc**: mỗi sản phẩm có ≥ 1 biến thể; SKU không rỗng và không trùng; giá ≥ 1.000₫ (số nguyên); tồn kho ≥ 0 (số nguyên); kích thước nhập đủ dài/rộng/cao; hàng dễ hỏng phải không đổi trả và đặt cọc ≥ 50%; mỗi biến thể chọn đúng một giá trị cho mỗi tuỳ chọn và không trùng tổ hợp; sản phẩm “Ngừng bán” không hiện ở cửa hàng. Không xoá được biến thể/sản phẩm đã có trong đơn hoặc là thành phần của set khác (409) — chuyển sang “Ngừng bán”.
 
 ## UC-08 — Quản lý đơn hàng (FR-22, FR-23)
-- **Luồng chính**: vào “Đơn hàng” → xem danh sách → mở modal cập nhật trạng thái hoặc mở chi tiết đơn. Modal chỉ hiển thị các trạng thái kế tiếp hợp lệ.
+- **Luồng chính**: vào “Đơn hàng” → xem danh sách → mở modal cập nhật trạng thái hoặc mở chi tiết đơn. Modal chỉ hiển thị các trạng thái kế tiếp hợp lệ. Trong chi tiết, admin xem ảnh đại diện của sản phẩm và có thể mở trang sản phẩm; nút “Quay lại đơn hàng” đưa về đúng danh sách và mở lại đơn vừa xem.
 - **Quy tắc**: xem `SRS.md` mục 2.4 về chuyển trạng thái. Không cho chọn trạng thái hiện tại hoặc lùi trạng thái. Chi tiết đơn hiện thành phần, chính sách snapshot và từng khoản thanh toán. Xác nhận đơn ghi nhận khoản cọc/trả trước; giao hàng ghi nhận phần còn lại; huỷ/hoàn trả hoàn tiền và hoàn kho. Không cho yêu cầu trả hàng nếu mọi dòng không đổi trả.
 
 ## UC-06 — Theo dõi đơn hàng (FR-08)
