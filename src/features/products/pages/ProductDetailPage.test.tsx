@@ -35,13 +35,13 @@ const candle: Product = makeProduct({
 })
 const sibling = makeProduct({ id: 'p2', name: 'Xà phòng', categoryId: 'c1', stockQuantity: 9 })
 
-function renderPage(product: Product) {
+function renderPage(product: Product, state?: { backTo: string; backLabel: string }) {
   vi.spyOn(productsApi, 'get').mockResolvedValue(product)
   vi.spyOn(productsApi, 'list').mockResolvedValue([product, sibling])
   vi.spyOn(productsApi, 'recordView').mockResolvedValue(undefined)
   vi.spyOn(reviewsApi, 'listForProduct').mockResolvedValue(emptyReviewPage)
   render(
-    <MemoryRouter initialEntries={[`/products/${product.id}`]}>
+    <MemoryRouter initialEntries={[{ pathname: `/products/${product.id}`, state }]}>
       <Routes>
         <Route path="/products/:id" element={<ProductDetailPage />} />
         <Route path="/builder" element={<p>Trang tùy chỉnh</p>} />
@@ -66,6 +66,12 @@ describe('ProductDetailPage', () => {
     expect(await screen.findByRole('heading', { name: 'Sản phẩm tương tự' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Xà phòng' })).toHaveAttribute('href', '/products/p2')
     expect(screen.queryByRole('link', { name: 'Nến thơm' })).not.toBeInTheDocument()
+  })
+
+  it('hiển thị liên kết quay lại đơn hàng khi được mở từ quản trị viên', async () => {
+    renderPage(candle, { backTo: '/admin/orders', backLabel: 'Quay lại đơn hàng' })
+
+    expect(await screen.findByRole('link', { name: 'Quay lại đơn hàng' })).toHaveAttribute('href', '/admin/orders')
   })
 
   it('chọn biến thể thì đổi giá, tồn kho và thêm đúng biến thể vào giỏ', async () => {
