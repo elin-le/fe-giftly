@@ -3,11 +3,11 @@ import { ORDER_STATUS_LABELS, type OrderStatus } from '../types'
 
 const STATUS_TONES: Record<OrderStatus, NonNullable<BadgeProps['tone']>> = {
   PENDING_CONFIRMATION: 'accent',
-  CONFIRMED: 'neutral',
-  PROCESSING: 'neutral',
-  PACKAGING: 'neutral',
-  READY_TO_SHIP: 'neutral',
-  SHIPPING: 'neutral',
+  CONFIRMED: 'accent',
+  PROCESSING: 'accent',
+  PACKAGING: 'accent',
+  READY_TO_SHIP: 'accent',
+  SHIPPING: 'accent',
   DELIVERED: 'success',
   COMPLETED: 'success',
   CANCELLED: 'danger',

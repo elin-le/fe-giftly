@@ -9,9 +9,11 @@ import { notify } from '@/lib/notify'
 import { getVisitorId } from '@/lib/visitor'
 import { giftBoxApi } from '../api/giftBoxApi'
 import { useGiftBuilderStore } from '../giftBuilderStore'
+import { useGiftBuilderActions } from '../GiftBuilderActionsContext'
 import { toPayload } from '../giftBox'
 
 export function usePurchaseGiftBox() {
+  const { clearAfterPurchase } = useGiftBuilderActions()
   const navigate = useNavigate()
   const requireAuth = useAuthGate()
   const isAuthenticated = useAuthStore(selectIsAuthenticated)
@@ -34,7 +36,7 @@ export function usePurchaseGiftBox() {
 
   const submit = () =>
     requireAuth('Vui lòng đăng nhập để đặt mua hộp quà tùy chỉnh.', () => {
-      const { draft, reset } = useGiftBuilderStore.getState()
+      const { draft } = useGiftBuilderStore.getState()
       const payload = toPayload(draft)
       if (!payload || !selectedAddress || isSubmitting) return
 
@@ -47,7 +49,8 @@ export function usePurchaseGiftBox() {
         const config = savedConfig?.signature === signature ? savedConfig : await giftBoxApi.create(payload)
         if (savedConfig?.signature !== signature) setSavedConfig({ id: config.id, signature })
         const order = await giftBoxApi.purchase(config.id, addressId, getVisitorId())
-        reset()
+        await clearAfterPurchase()
+        setSavedConfig(null)
         notify.success(`Đã tạo đơn hàng ${order.orderNumber}`)
         navigate('/orders', { state: { createdOrderId: order.id } })
       }

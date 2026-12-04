@@ -1,6 +1,7 @@
 import { Outlet } from 'react-router-dom'
 import { Toaster } from '@/components/ui/toaster'
 import { useCartSync } from '@/features/cart/hooks/useCartSync'
+import { GiftBuilderActionsProvider } from '@/features/gift-builder/GiftBuilderActionsContext'
 import { useGiftBuilderPersistence } from '@/features/gift-builder/hooks/useGiftBuilderPersistence'
 
 /**
@@ -8,11 +9,13 @@ import { useGiftBuilderPersistence } from '@/features/gift-builder/hooks/useGift
  */
 export function AppRoot() {
   useCartSync()
-  useGiftBuilderPersistence()
+  const giftBuilderActions = useGiftBuilderPersistence()
 
   return (
     <>
-      <Outlet />
+      <GiftBuilderActionsProvider value={giftBuilderActions}>
+        <Outlet />
+      </GiftBuilderActionsProvider>
       <Toaster />
     </>
   )

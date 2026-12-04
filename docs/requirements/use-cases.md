@@ -56,17 +56,18 @@ flowchart LR
 
 ## UC-05 — Tạo hộp quà tùy chỉnh (FR-10 → FR-14)
 - **Tác nhân**: khách hàng (khách vãng lai được thiết kế thử; cần đăng nhập và chọn địa chỉ để đặt mua)
-- **Luồng chính**: `/builder` — 4 bước: **Chọn hộp** → **Chọn món** (+/− số lượng, thanh mức đầy theo số món/khối lượng/thể tích; vượt nhẹ báo cần xem xét, vượt ngưỡng mới báo không thể chứa) → **Trang trí** (phụ kiện đóng gói, thiệp — tuỳ chọn — lời chúc và viết tay/in) → **Hoàn tất** (xem lại, tổng giá, chính sách, chọn/thêm địa chỉ). Catalog có tìm kiếm theo tên/SKU và lọc danh mục; hộp, món, phụ kiện và thiệp phân trang, ảnh theo SKU được hiển thị khi có. Từ trang chi tiết sản phẩm đủ điều kiện, khách thêm món/hộp vào bản nháp và vẫn ở lại trang; tóm tắt hộp custom có ảnh nhưng không chứa nút mở builder. Liên kết “Hộp đang gom” trên header mở màn kiểm tra bản nháp (hộp, món, số lượng, giá) trước; khách chủ động bấm tiếp tục rồi mới chọn hộp hoặc tiếp tục thiết kế. Món đã gom được giữ khi chọn hộp; nếu hộp đã chọn từ trang chi tiết thì sau bước kiểm tra builder mở ở bước chọn món. Bấm “Đặt mua hộp quà” → `POST /gift-boxes` rồi `POST /gift-boxes/{id}/purchase { addressId, quantity: 1 }` → sang `/orders`; giỏ không thay đổi.
+- **Luồng chính**: `/builder` — 4 bước: **Chọn hộp** → **Chọn món** (+/− số lượng, hiển thị phần trăm ước tính độ đầy do BE trả) → **Trang trí** (phụ kiện đóng gói, thiệp — tuỳ chọn — lời chúc và viết tay/in) → **Hoàn tất** (xem lại, tổng giá, chính sách, chọn/thêm địa chỉ). Độ đầy chỉ là ước tính tổng thể tích, không mô phỏng cách xếp; FE không tự tính khi backend báo thiếu dữ liệu. Nếu vượt 100%, khách thấy nút liên hệ cửa hàng qua Zalo để được tư vấn. Catalog có tìm kiếm theo tên/SKU và lọc danh mục; hộp, món, phụ kiện và thiệp phân trang, ảnh theo SKU được hiển thị khi có. Từ trang chi tiết sản phẩm đủ điều kiện, khách thêm món/hộp vào bản nháp và vẫn ở lại trang; tóm tắt hộp custom có ảnh nhưng không chứa nút mở builder. Liên kết “Hộp đang gom” trên header mở màn kiểm tra bản nháp (hộp, món, số lượng, giá) trước; khách chủ động bấm tiếp tục rồi mới chọn hộp hoặc tiếp tục thiết kế. Tại màn này, khách xóa được món `REGULAR`, phụ kiện và thiệp; nút “Đổi hộp” đưa khách về bước chọn hộp, các món đang gom vẫn được giữ. Hộp chứa không bị xóa riêng. Bấm “Đặt mua hộp quà” → `POST /gift-boxes` rồi `POST /gift-boxes/{id}/purchase { addressId, quantity: 1 }`; khi thành công, xóa nháp local và mã cấu hình đã lưu rồi sang `/orders`; giỏ không thay đổi.
 - **Luồng thay thế**:
   - Chưa đăng nhập → chuyển `/signin`, **giữ nguyên bản nháp**; khách chọn mua lại sau khi đăng nhập.
-  - Món hết tồn hoặc lần tăng tiếp theo vượt sức chứa/giới hạn 30 món → nút “+” bị khoá và hiển thị lý do; vượt nhẹ vẫn được thêm nhưng báo cần xem xét.
+  - Món hết tồn, không vừa kích thước hộp, vượt tải trọng hoặc vượt giới hạn 30 món → nút “+” bị khoá và hiển thị lý do; tổng thể tích vượt 100% vẫn được hiển thị theo ước tính backend kèm liên hệ Zalo.
   - Đổi sang hộp nhỏ hơn mà quá đầy → báo ở bước Hoàn tất.
   - Thiếu hộp/món hoặc chưa có địa chỉ → không thể đặt mua.
   - Server từ chối (hết hàng, cấu hình không hợp lệ…) → lỗi hiện ở bước Hoàn tất, giữ bản nháp và config đã lưu để thử lại.
+  - Xóa món không thành công (ví dụ cấu hình không còn hợp lệ hoặc lỗi mạng) → thông báo lỗi, giữ món trong bản nháp.
 - **Quy tắc nghiệp vụ**:
-  - FE hiển thị ước tính; BE tính giá và tồn kho.
+  - FE hiển thị `capacityEstimate` do BE trả; không tự tính phần trăm thay thế khi estimate thiếu. BE tính giá và tồn kho.
   - Hộp chứa là biến thể `READY_MADE_GIFT_BOX`; món gồm `REGULAR` có `is_custom_box_eligible`, phụ kiện, thiệp; **không** có set quà. Chỉ biến thể đang bán và còn hàng.
-  - BE yêu cầu tối thiểu **3 món không phải phụ kiện/thiệp** và kiểm tra quyền sở hữu, trạng thái, eligibility, tồn kho, trọng lượng, kích thước hộp.
+  - Chỉ cần ít nhất **1 món không phải phụ kiện/thiệp**; BE kiểm tra quyền sở hữu, trạng thái, eligibility, tồn kho, trọng lượng và kích thước hộp.
   - Chính sách tổng hợp: có món không đổi trả → cả hộp không đổi trả; đặt cọc theo tỷ lệ cao nhất.
   - Mua hộp custom độc lập; không đọc, thêm hoặc xóa cart item.
 
@@ -84,7 +85,7 @@ flowchart LR
 - **Quy tắc**: xem `SRS.md` mục 2.4 về chuyển trạng thái. Không cho chọn trạng thái hiện tại hoặc lùi trạng thái. Chi tiết đơn hiện thành phần, chính sách snapshot và từng khoản thanh toán. Xác nhận đơn ghi nhận khoản cọc/trả trước; giao hàng ghi nhận phần còn lại; huỷ/hoàn trả hoàn tiền và hoàn kho. Không cho yêu cầu trả hàng nếu mọi dòng không đổi trả.
 
 ## UC-06 — Theo dõi đơn hàng (FR-08)
-- Trang `/orders` (cần đăng nhập) liệt kê đơn của mình: mã, ngày, trạng thái, các dòng hàng từ snapshot (biến thể; set/hộp kèm thành phần, phụ kiện miễn phí, lời chúc), chính sách (không đổi trả, hàng dễ hỏng, đặt cọc), phí ship, từng khoản thanh toán (cọc / phần còn lại) và tổng tiền.
+- Trang `/orders` (cần đăng nhập) liệt kê đơn của mình theo cursor; tìm kiếm theo nội dung đơn, lọc ngày/tổng tiền, tải thêm trang tiếp theo và thu gọn/mở chi tiết từng đơn. Khi thu gọn, mã đơn, trạng thái và tổng tiền vẫn hiển thị. Chi tiết gồm các dòng hàng từ snapshot (biến thể; set/hộp kèm thành phần, phụ kiện miễn phí, lời chúc), chính sách (không đổi trả, hàng dễ hỏng, đặt cọc), phí ship và từng khoản thanh toán (cọc / phần còn lại).
 
 ## UC-10 — Chọn biến thể & set quà (FR-02, FR-04, FR-09c)
 - **Luồng chính**: `/products/:id` → chọn từng tuỳ chọn (màu, cỡ…; giá trị không còn hàng bị khoá) → đầy đủ thông tin SKU (giá, tồn kho, trạng thái, thuộc tính, kích thước, khối lượng, chính sách và thông tin hộp nếu có) cập nhật theo biến thể; nếu chỉ có một SKU thì thông tin hiển thị mặc định → với set quà: xem thành phần cố định và chọn nhóm tuỳ chọn (thiệp, giấy gói) → thiệp có ô lời chúc + viết tay/in → “Thêm vào giỏ”.

@@ -1,20 +1,37 @@
-import type { GiftBoxLine, GiftBoxPayload, GiftBoxView } from '@/features/gift-builder/types'
+import type { CapacityEstimate, GiftBoxLine, GiftBoxPayload, GiftBoxView } from '@/features/gift-builder/types'
+import type { CustomComponentType } from '@/features/products/types'
 import { getThumbnailUrl, getVariantLabel } from '@/features/products/productRules'
 import type { VariantEntry } from './catalogIndex'
 
 export interface BeGiftBox {
   id: string
-  boxProduct: { variantId: string; name: string; price: number }
+  boxProduct: {
+    variantId: string
+    name: string
+    price: number
+    images?: Array<{ imageUrl?: string; secureUrl?: string; isPrimary?: boolean }>
+  }
   components?: Array<{
     variantId: string
-    componentType: string
+    componentType: CustomComponentType
     name: string
     price: number
     messageText?: string | null
     messageRenderingMethod?: GiftBoxLine['messageRenderingMethod']
   }>
-  items: Array<{ id: string; variantId: string; name?: string; productName?: string; sku: string; price: number; quantity: number; subtotal: number }>
+  items: Array<{
+    id: string
+    variantId: string
+    name?: string
+    productName?: string
+    sku: string
+    price: number
+    quantity: number
+    subtotal: number
+    images?: Array<{ imageUrl?: string; secureUrl?: string; isPrimary?: boolean }>
+  }>
   totalPrice: number
+  capacityEstimate?: CapacityEstimate | null
 }
 
 /** Chia món quà và thành phần đóng gói theo productType; giá và SKU do BE tra theo variant. */
@@ -46,8 +63,14 @@ function line(
   quantity: number,
   role: GiftBoxLine['role'],
   entry: VariantEntry | undefined,
+  id?: string,
+  images?: Array<{ imageUrl?: string; secureUrl?: string; isPrimary?: boolean }>,
+  componentType?: CustomComponentType,
 ): GiftBoxLine {
+  const image = images?.find((candidate) => candidate.isPrimary) ?? images?.[0]
   return {
+    ...(id && { id }),
+    ...(componentType && { componentType }),
     variantId,
     productId: entry?.product.id ?? '',
     productName,
@@ -61,7 +84,7 @@ function line(
     messageText: null,
     messageRenderingMethod: null,
     stockQuantity: entry?.variant.stockQuantity ?? quantity,
-    imageUrl: entry ? getThumbnailUrl(entry.product, variantId) ?? null : null,
+    imageUrl: image?.secureUrl ?? image?.imageUrl ?? (entry ? getThumbnailUrl(entry.product, variantId) ?? null : null),
     dimensions: entry?.variant.dimensions ?? null,
     weight: entry?.variant.weight ?? null,
     policy: entry?.variant.policy ?? null,
@@ -69,25 +92,34 @@ function line(
   }
 }
 
-/**
- * BE chưa có duyệt hộp, sức chứa, chính sách: coi như đã duyệt và không cảnh báo.
- * Khi BE bổ sung các trường này, thêm vào `BeGiftBox` và map tại đây.
- */
+/** Review remains provisional; capacity estimate is passed through from the backend without local recalculation. */
 export function mapGiftBox(raw: BeGiftBox, index: Map<string, VariantEntry>): GiftBoxView {
   const { boxProduct } = raw
   const components = (raw.components ?? []).map((component) => {
     const isCard = component.componentType === 'GREETING_CARD'
     return {
-      ...line(component.variantId, component.name, component.price, 1, isCard ? 'GREETING_CARD' : 'ACCESSORY', index.get(component.variantId)),
+      ...line(
+        component.variantId,
+        component.name,
+        component.price,
+        1,
+        isCard ? 'GREETING_CARD' : 'ACCESSORY',
+        index.get(component.variantId),
+        undefined,
+        undefined,
+        component.componentType,
+      ),
       messageText: component.messageText ?? null,
       messageRenderingMethod: component.messageRenderingMethod ?? null,
     }
   })
   return {
     id: raw.id,
-    box: line(boxProduct.variantId, boxProduct.name, boxProduct.price, 1, 'BOX', index.get(boxProduct.variantId)),
+    box: line(boxProduct.variantId, boxProduct.name, boxProduct.price, 1, 'BOX', index.get(boxProduct.variantId), undefined, boxProduct.images),
     items: [
-      ...raw.items.map((item) => line(item.variantId, item.productName ?? item.name ?? '', item.price, item.quantity, 'PRODUCT', index.get(item.variantId))),
+      ...raw.items.map((item) =>
+        line(item.variantId, item.productName ?? item.name ?? '', item.price, item.quantity, 'PRODUCT', index.get(item.variantId), item.id, item.images),
+      ),
       ...components,
     ],
     price: raw.totalPrice,
@@ -98,5 +130,6 @@ export function mapGiftBox(raw: BeGiftBox, index: Map<string, VariantEntry>): Gi
     capacityRatio: null,
     requiresReview: false,
     overflowPercent: 0,
+    capacityEstimate: raw.capacityEstimate ?? null,
   }
 }

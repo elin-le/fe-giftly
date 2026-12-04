@@ -21,8 +21,10 @@ export interface BeOrderItem {
   productVariantId?: string | null
   productId?: string | null
   giftBoxConfigId?: string | null
+  productName?: string | null
   itemName?: string
   itemNameSnapshot?: string
+  sku?: string | null
   skuSnapshot?: string | null
   variantSnapshot?: Record<string, string> | null
   unitPrice: number
@@ -33,7 +35,13 @@ export interface BeOrderItem {
   isPerishableSnapshot?: boolean | null
   shelfLifeHoursSnapshot?: number | null
   requiredAdvanceAmount?: number | null
-  components?: Array<Partial<OrderItemComponent> & { id: string; productNameSnapshot?: string | null; itemName?: string | null }>
+  components?: Array<Partial<OrderItemComponent> & {
+    id: string
+    productName?: string | null
+    productNameSnapshot?: string | null
+    sku?: string | null
+    itemName?: string | null
+  }>
 }
 export interface BeOrder {
   id: string
@@ -67,13 +75,16 @@ export const mapAddress = (raw: BeAddress): Address => ({
   communeName: raw.communeName ?? null,
 })
 
+const snapshotName = (...values: Array<string | null | undefined>): string =>
+  values.find((value) => typeof value === 'string' && value.trim().length > 0) ?? 'Sản phẩm'
+
 const mapComponent = (raw: NonNullable<BeOrderItem['components']>[number]): OrderItemComponent => ({
   id: raw.id,
   productVariantId: raw.productVariantId ?? null,
   productId: raw.productId ?? null,
   componentRole: raw.componentRole ?? null,
-  productNameSnapshot: raw.productNameSnapshot ?? raw.itemName ?? '',
-  skuSnapshot: raw.skuSnapshot ?? null,
+  productNameSnapshot: snapshotName(raw.productNameSnapshot, raw.productName, raw.itemName),
+  skuSnapshot: raw.skuSnapshot ?? raw.sku ?? null,
   variantSnapshot: raw.variantSnapshot ?? null,
   quantity: raw.quantity ?? 1,
   unitPrice: raw.unitPrice ?? 0,
@@ -91,8 +102,8 @@ const mapItem = (raw: BeOrderItem): OrderItem => ({
   productVariantId: raw.productVariantId ?? null,
   productId: raw.productId ?? null,
   giftBoxConfigId: raw.giftBoxConfigId ?? null,
-  itemNameSnapshot: raw.itemNameSnapshot ?? raw.itemName ?? '',
-  skuSnapshot: raw.skuSnapshot ?? null,
+  itemNameSnapshot: snapshotName(raw.itemNameSnapshot, raw.itemName, raw.productName),
+  skuSnapshot: raw.skuSnapshot ?? raw.sku ?? null,
   variantSnapshot: raw.variantSnapshot ?? null,
   unitPrice: raw.unitPrice,
   quantity: raw.quantity,

@@ -51,7 +51,7 @@ export function BoxPreview({ draft }: { draft: GiftBoxDraft }) {
           </AnimatePresence>
         </div>
       </div>
-      <FitMeter draft={draft} />
+      <FitMeter />
       <div className="flex items-baseline justify-between gap-3">
         <div className="min-w-0">
           <p className="font-bold">{box.productName}</p>

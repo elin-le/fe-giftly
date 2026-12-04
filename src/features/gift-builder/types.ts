@@ -1,5 +1,6 @@
 import type {
   ComponentRole,
+  CustomComponentType,
   Dimensions,
   MessageRenderingMethod,
   ProductType,
@@ -24,6 +25,8 @@ export interface BoxChoice {
 
 /** Một biến thể được bỏ vào hộp (`gift_box_config_item`). */
 export interface BoxItem {
+  /** ID của dòng do BE cấp; không có ở món chỉ lưu cục bộ. */
+  id?: string
   variantId: string
   productId: string
   productName: string
@@ -48,14 +51,25 @@ export interface GiftBoxDraft {
   items: BoxItem[]
 }
 
+/** Server-computed total-volume estimate; it does not simulate how items are packed. */
+export interface CapacityEstimate {
+  occupiedVolumeCm3: number | null
+  capacityVolumeCm3: number | null
+  fillPercentage: number | null
+  complete: boolean
+}
+
 /** Một dòng của cấu hình đã lưu, với giá do server tính. */
 export interface GiftBoxLine {
+  /** ID của `gift_box_config_item` do BE cấp; chỉ có với món thường trong hộp đã lưu. */
+  id?: string
   variantId: string
   productId: string
   productName: string
   optionLabel: string | null
   productType: ProductType
   role: ComponentRole
+  componentType?: CustomComponentType
   listPrice: number
   /** Giá tính cho khách (0 nếu miễn phí). */
   unitPrice: number
@@ -93,6 +107,8 @@ export interface GiftBoxView {
   requiresReview: boolean
   /** Suy ra, không lưu DB: % vượt sức chứa chặt nhất (khối lượng/thể tích); 0 nếu không vượt. */
   overflowPercent: number
+  /** Ước tính tổng thể tích do backend tính; null nếu API chưa trả dữ liệu. */
+  capacityEstimate: CapacityEstimate | null
 }
 
 export interface GiftBoxItemInput {

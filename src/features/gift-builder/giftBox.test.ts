@@ -6,7 +6,7 @@ import {
   countContent,
   countItems,
   EMPTY_DRAFT,
-  getDraftIssues, getDraftNotice,
+  getDraftIssues,
   getDraftPolicy,
   getMaxItemQuantity,
   setCardMessage,
@@ -60,9 +60,9 @@ describe('setItemQuantity', () => {
     expect(setItemQuantity(withBox, heavy, 9).items[0]?.quantity).toBe(3)
   })
 
-  it('giới hạn theo thể tích lòng hộp (22×22×10 cm)', () => {
+  it('does not cap quantity by total volume when each item fits individually', () => {
     const big = entryOf(makeGift({ variants: [makeVariant({ id: 'gv1', stockQuantity: 99, dimensions: { length: 20, width: 20, height: 9, unit: 'CM' } })] }))
-    expect(setItemQuantity(withBox, big, 5).items[0]?.quantity).toBe(1)
+    expect(setItemQuantity(withBox, big, 5).items[0]?.quantity).toBe(5)
   })
 
   it('giữ nguyên bản nháp khi không thể thêm món vì vượt sức chứa', () => {
@@ -70,11 +70,11 @@ describe('setItemQuantity', () => {
     expect(setItemQuantity(withBox, oversized, 1)).toBe(withBox)
   })
 
-  it('xác định số lượng tối đa trước khi lần tăng tiếp theo vượt sức chứa', () => {
+  it('limits quantity by count, stock, weight and individual item dimensions, not total volume', () => {
     const big = entryOf(makeGift({ variants: [makeVariant({ id: 'gv1', stockQuantity: 99, dimensions: { length: 20, width: 20, height: 9, unit: 'CM' } })] }))
     const draft = setItemQuantity(withBox, big, 1)
 
-    expect(getMaxItemQuantity(draft, big)).toBe(1)
+    expect(getMaxItemQuantity(draft, big)).toBe(MAX_CONTENT_ITEMS)
   })
 
   it('giới hạn theo số món tối đa', () => {
@@ -146,33 +146,38 @@ describe('getDraftIssues', () => {
     expect(getDraftIssues(toggleItem(withBox, entryOf(makeAccessory())))).toContain('Hộp quà chưa có món nào.')
   })
 
-  it('yêu cầu tối thiểu ba món quà, không tính phụ kiện và thiệp', () => {
+  it('cho phép đặt hộp với một hoặc hai món quà', () => {
     const one = setItemQuantity(withBox, gift, 1)
     const two = setItemQuantity(one, gift, 2)
-    expect(getDraftIssues(one)).toContain('Hộp quà cần ít nhất 3 món (không tính phụ kiện và thiệp).')
-    expect(getDraftIssues(two)).toContain('Hộp quà cần ít nhất 3 món (không tính phụ kiện và thiệp).')
-    expect(getDraftIssues(setItemQuantity(withBox, gift, 3))).not.toContain('Hộp quà cần ít nhất 3 món (không tính phụ kiện và thiệp).')
+    expect(getDraftIssues(one)).toEqual([])
+    expect(getDraftIssues(two)).toEqual([])
   })
 
-  it('báo quá đầy khi đổi sang hộp nhỏ hơn', () => {
+  it('báo vượt khối lượng tối đa khi đổi sang hộp nhỏ hơn', () => {
     const heavy = entryOf(makeGift({ variants: [makeVariant({ id: 'gv1', stockQuantity: 99, weight: { value: 1, unit: 'KG' } })] }))
     const draft = setItemQuantity(withBox, heavy, 3)
     const small = makeBox({ variants: [makeVariant({ id: 'bs', productId: 'b1', stockQuantity: 5, giftBoxDetail: { inner: null, maxWeight: { value: 1, unit: 'KG' } } })] })
-    expect(getDraftIssues(chooseBox(draft, entryOf(small)))).toEqual([expect.stringContaining('vượt quá xa sức chứa')])
+    expect(getDraftIssues(chooseBox(draft, entryOf(small)))).toContain('Các món vượt quá trọng lượng tối đa của hộp.')
   })
 
-  it('vượt nhẹ không chặn mà chỉ cảnh báo chờ duyệt; còn trống nhiều thì nhắc thêm món', () => {
-    const item = entryOf(makeGift({ variants: [makeVariant({ id: 'gv2', stockQuantity: 99, weight: { value: 1, unit: 'KG' } })] }))
-    const box = (kg: number) => entryOf(makeBox({ variants: [makeVariant({ id: 'bw', productId: 'b1', stockQuantity: 5, giftBoxDetail: { inner: null, maxWeight: { value: kg, unit: 'KG' } } })] }))
-    const over = setItemQuantity(chooseBox(withBox, box(5)), item, 6)
-    expect(getDraftIssues(over)).toEqual([])
-    expect(getDraftNotice(over)).toMatchObject({ tone: 'warning', text: expect.stringContaining('kiểm tra lại') })
-    expect(getDraftNotice(setItemQuantity(chooseBox(withBox, box(5)), item, 1))).toMatchObject({ tone: 'info' })
-    expect(getDraftNotice(setItemQuantity(chooseBox(withBox, box(5)), item, 4))).toBeNull()
+  it('does not block a total-volume estimate above 100 percent when each item fits individually', () => {
+    const bulkyGift = entryOf(makeGift({
+      variants: [makeVariant({
+        id: 'bulky',
+        productId: 'g1',
+        stockQuantity: 10,
+        dimensions: { length: 20, width: 20, height: 9, unit: 'CM' },
+        weight: { value: 100, unit: 'G' },
+      })],
+    }))
+    const draft = setItemQuantity(withBox, bulkyGift, 3)
+
+    expect(draft.items[0]?.quantity).toBe(3)
+    expect(getDraftIssues(draft)).toEqual([])
   })
 
-  it('hợp lệ khi có hộp và ít nhất ba món quà', () => {
-    expect(getDraftIssues(setItemQuantity(withBox, gift, 3))).toEqual([])
+  it('hợp lệ khi có hộp và một món quà', () => {
+    expect(getDraftIssues(setItemQuantity(withBox, gift, 1))).toEqual([])
   })
 })
 
@@ -188,14 +193,14 @@ describe('toPayload', () => {
     expect(toPayload(withBox)).toBeNull()
   })
 
-  it('chỉ gửi biến thể, số lượng và lời chúc của thiệp — không gửi giá', () => {
-    let draft = setItemQuantity(withBox, gift, 3)
+  it('cho phép tạo payload với một món và không gửi giá', () => {
+    let draft = setItemQuantity(withBox, gift, 1)
     draft = toggleItem(draft, entryOf(makeCard()))
     draft = setCardMessage(draft, 'k1-v', { messageText: '  Chúc mừng!  ', messageRenderingMethod: 'PRINTED' })
     expect(toPayload(draft)).toEqual({
       boxVariantId: 'bv1',
       items: [
-        { productVariantId: 'gv1', quantity: 3 },
+        { productVariantId: 'gv1', quantity: 1 },
         { productVariantId: 'k1-v', quantity: 1, messageText: 'Chúc mừng!', messageRenderingMethod: 'PRINTED' },
       ],
     })

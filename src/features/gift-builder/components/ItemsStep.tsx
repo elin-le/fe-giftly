@@ -28,7 +28,7 @@ export function ItemsStep({ items, categories, draft, onQuantityChange }: ItemsS
 
   return (
     <div className="flex flex-col gap-5">
-      <FitMeter draft={draft} />
+      <FitMeter />
       <CatalogFilters
         entries={items}
         categories={categories}

@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { ApiError } from '@/api/errors'
 import { addressesApi } from '@/features/addresses/api/addressesApi'
 import { productsApi } from '@/features/products/api/productsApi'
+import { GiftBuilderActionsProvider, type GiftBuilderActions } from '../GiftBuilderActionsContext'
 import type { Order } from '@/features/orders/types'
 import type { GiftBoxView } from '../types'
 import { useAuthStore } from '@/stores/authStore'
@@ -58,6 +59,7 @@ const view: GiftBoxView = {
   capacityRatio: null,
   requiresReview: false,
   overflowPercent: 0,
+  capacityEstimate: null,
 }
 const addresses = [{ id: 'a1', recipientName: 'Nguyễn An', phone: '0901234567', addressLine: '12 Lê Lợi', ward: null, district: 'Quận 1', city: null, isDefault: true }]
 const order: Order = {
@@ -68,16 +70,30 @@ const order: Order = {
 }
 const user = { id: 'u1', email: 'an@example.com', fullName: 'An', phone: null, status: 'ACTIVE' as const, roles: ['ROLE_USER' as const] }
 
-const renderPage = (state?: unknown) =>
+const renderAt = (
+  entry: string | { pathname: string; state: unknown },
+  actions: GiftBuilderActions = {
+    removeItem: vi.fn().mockResolvedValue(undefined),
+    removingVariantId: null,
+    capacityEstimate: null,
+    capacityEstimateStatus: 'unavailable',
+    clearAfterPurchase: vi.fn().mockResolvedValue(undefined),
+  },
+) =>
   render(
-    <MemoryRouter initialEntries={[state === undefined ? '/builder' : { pathname: '/builder', state }]}>
-      <Routes>
-        <Route path="/builder" element={<GiftBuilderPage />} />
-        <Route path="/orders" element={<p>Trang đơn hàng</p>} />
-        <Route path="/signin" element={<p>Trang đăng nhập</p>} />
-      </Routes>
+    <MemoryRouter initialEntries={[entry]}>
+      <GiftBuilderActionsProvider value={actions}>
+        <Routes>
+          <Route path="/builder" element={<GiftBuilderPage />} />
+          <Route path="/orders" element={<p>Trang đơn hàng</p>} />
+          <Route path="/signin" element={<p>Trang đăng nhập</p>} />
+        </Routes>
+      </GiftBuilderActionsProvider>
     </MemoryRouter>,
   )
+
+const renderPage = (state?: unknown, actions?: GiftBuilderActions) =>
+  renderAt(state === undefined ? '/builder' : { pathname: '/builder', state }, actions)
 
 /** Chọn hộp nhỏ + 1 trà rồi tới bước hoàn tất. */
 async function buildBoxAndReview(actor: ReturnType<typeof userEvent.setup>) {
@@ -127,15 +143,7 @@ describe('GiftBuilderPage', () => {
   it('xem lại những món đã gom trước khi yêu cầu chọn hộp từ liên kết header', async () => {
     const actor = userEvent.setup()
     useGiftBuilderStore.getState().addItem(entryOf(catalog[4]!))
-    render(
-      <MemoryRouter initialEntries={['/builder?draft=1']}>
-        <Routes>
-          <Route path="/builder" element={<GiftBuilderPage />} />
-          <Route path="/orders" element={<p>Trang đơn hàng</p>} />
-          <Route path="/signin" element={<p>Trang đăng nhập</p>} />
-        </Routes>
-      </MemoryRouter>,
-    )
+    renderAt('/builder?draft=1')
 
     expect(await screen.findByRole('heading', { name: 'Hộp đang gom' })).toBeInTheDocument()
     expect(screen.getByText('Trà thảo mộc')).toBeInTheDocument()
@@ -148,20 +156,25 @@ describe('GiftBuilderPage', () => {
     const actor = userEvent.setup()
     useGiftBuilderStore.getState().chooseBox(entryOf(catalog[0]!))
     useGiftBuilderStore.getState().addItem(entryOf(catalog[4]!))
-    render(
-      <MemoryRouter initialEntries={['/builder?draft=1']}>
-        <Routes>
-          <Route path="/builder" element={<GiftBuilderPage />} />
-          <Route path="/orders" element={<p>Trang đơn hàng</p>} />
-          <Route path="/signin" element={<p>Trang đăng nhập</p>} />
-        </Routes>
-      </MemoryRouter>,
-    )
+    renderAt('/builder?draft=1')
 
     expect(await screen.findByText('Hộp Nhỏ')).toBeInTheDocument()
     expect(screen.getByText('Trà thảo mộc')).toBeInTheDocument()
     await actor.click(screen.getByRole('button', { name: 'Tiếp tục thiết kế' }))
     expect(await screen.findByRole('button', { name: 'Tăng Trà thảo mộc' })).toBeInTheDocument()
+  })
+
+  it('lets customers choose a different box without losing gathered items', async () => {
+    const actor = userEvent.setup()
+    useGiftBuilderStore.getState().chooseBox(entryOf(catalog[0]!))
+    useGiftBuilderStore.getState().addItem(entryOf(catalog[4]!))
+    renderAt('/builder?draft=1')
+
+    await actor.click(await screen.findByRole('button', { name: 'Đổi hộp' }))
+    await actor.click(await screen.findByRole('radio', { name: /Hộp Lớn/ }))
+
+    expect(useGiftBuilderStore.getState().draft.box?.variantId).toBe('bv2')
+    expect(useGiftBuilderStore.getState().draft.items.map((item) => item.variantId)).toEqual(['gv1'])
   })
 
   it('nếu đã chọn hộp trên trang sản phẩm thì mở bước chọn món với hộp đó', async () => {
@@ -203,8 +216,15 @@ describe('GiftBuilderPage', () => {
 
   it('đã đăng nhập: lưu cấu hình, mua trực tiếp với địa chỉ và sang danh sách đơn', async () => {
     useAuthStore.getState().setSession({ accessToken: 't', user })
+    const clearAfterPurchase = vi.fn().mockImplementation(async () => useGiftBuilderStore.getState().reset())
     const actor = userEvent.setup()
-    renderPage()
+    renderPage(undefined, {
+      removeItem: vi.fn().mockResolvedValue(undefined),
+      removingVariantId: null,
+      capacityEstimate: null,
+      capacityEstimateStatus: 'unavailable',
+      clearAfterPurchase,
+    })
     await buildBoxAndReview(actor)
     await actor.click(await screen.findByRole('button', { name: /Đặt mua hộp quà/ }))
 
@@ -218,6 +238,7 @@ describe('GiftBuilderPage', () => {
       ],
     })
     expect(giftBoxApi.purchase).toHaveBeenCalledWith('gb1', 'a1', expect.any(String))
+    expect(clearAfterPurchase).toHaveBeenCalledOnce()
     expect(useGiftBuilderStore.getState().draft.box).toBeNull()
   })
 

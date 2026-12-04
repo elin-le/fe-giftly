@@ -55,6 +55,12 @@ export function GiftBuilderPage() {
       nextParams.delete('draft')
       setSearchParams(nextParams, { replace: true })
     }
+    const changeBox = () => {
+      const nextParams = new URLSearchParams(searchParams)
+      nextParams.delete('draft')
+      nextParams.set('step', 'box')
+      setSearchParams(nextParams, { replace: true })
+    }
 
     return (
       <section className="flex flex-col gap-6">
@@ -62,7 +68,7 @@ export function GiftBuilderPage() {
           <h1 className="text-3xl font-bold md:text-4xl">Hộp đang gom</h1>
           <p className="text-muted-foreground">Xem lại hộp và các món bạn đã chọn trước khi tiếp tục thiết kế.</p>
         </header>
-        <DraftOverview draft={draft} onContinue={continueDesign} />
+        <DraftOverview draft={draft} onContinue={continueDesign} onChangeBox={changeBox} />
       </section>
     )
   }

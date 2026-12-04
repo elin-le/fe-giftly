@@ -39,7 +39,7 @@ Cột **FE** thể hiện trạng thái phía frontend hiện tại (dùng mock 
 | FR-05 | Thanh toán: chọn / thêm **địa chỉ giao hàng** (kiểm tra họ tên, SĐT VN, địa chỉ) và phương thức thanh toán; đơn có đặt cọc không dùng COD | Cao | ✅ |
 | FR-06 | Hộp thoại xác nhận đơn hàng trước khi gửi | Cao | ✅ |
 | FR-07 | Đặt hàng, nhận mã đơn | Cao | ✅ |
-| FR-08 | Xem lịch sử mua và trạng thái đơn | Trung bình | ✅ |
+| FR-08 | Xem lịch sử mua theo trang; tìm kiếm, lọc ngày/tổng tiền, tải thêm, thu gọn chi tiết đơn nhưng luôn thấy trạng thái và tổng tiền | Trung bình | ✅ |
 | FR-09 | Thanh toán — chọn COD, chuyển khoản, ví điện tử, thẻ tín dụng/ghi nợ (ngoài COD chỉ mô phỏng); một đơn có nhiều `payment` theo giai đoạn (toàn bộ, đặt cọc, phần còn lại) | Trung bình | ✅ |
 | FR-09b | Đánh giá sản phẩm đã mua (đơn đã giao/hoàn thành) theo dòng đơn hoặc từng món trong set/hộp; đính kèm tối đa 3 ảnh; danh sách đánh giá ở trang chi tiết hỗ trợ lọc sao và phân trang | Trung bình | ✅ |
 | FR-09c | Hiển thị chính sách trước khi mua: không đổi trả, hàng dễ hỏng, tỷ lệ + số tiền đặt cọc (giỏ, thanh toán, đơn hàng) | Cao | ✅ |
@@ -48,12 +48,13 @@ Cột **FE** thể hiện trạng thái phía frontend hiện tại (dùng mock 
 | ID | Yêu cầu | Ưu tiên | FE |
 |---|---|---|---|
 | FR-10 | Chọn hộp chứa (biến thể của `READY_MADE_GIFT_BOX`, xem kích thước lòng hộp và tải trọng) | Cao | ✅ |
-| FR-11 | Chọn món đưa vào hộp (sản phẩm `REGULAR` đủ điều kiện; tìm theo tên/SKU, lọc theo danh mục; kiểm tra tồn kho và sức chứa theo số món, khối lượng, thể tích; phân biệt vượt nhẹ cần xem xét với vượt giới hạn; vô hiệu hóa nút tăng khi lần tăng tiếp theo vượt giới hạn và giải thích lý do) | Cao | ✅ |
+| FR-11 | Chọn món đưa vào hộp (sản phẩm `REGULAR` đủ điều kiện; tìm theo tên/SKU, lọc theo danh mục; kiểm tra tồn kho, số món, khối lượng và kích thước từng món; hiển thị ước tính độ đầy do BE trả, ghi rõ không mô phỏng cách xếp; khi vượt 100% cung cấp liên hệ Zalo để tư vấn; không tự tính bù khi thiếu dữ liệu) | Cao | ✅ |
 | FR-11a | Từ trang chi tiết, khách có thể gom món/hộp đủ điều kiện vào bản nháp custom mà không rời trang; xem tóm tắt có ảnh. Liên kết “Hộp đang gom” nằm ở header và mở màn xem lại nội dung bản nháp trước khi tiếp tục chọn hộp hoặc thiết kế. Món đã gom được giữ khi chọn hộp; nếu hộp đã chọn thì mở bước chọn món | Trung bình | ✅ |
 | FR-12 | Chọn phụ kiện đóng gói (miễn phí) và thiệp (tuỳ chọn); mỗi thiệp có lời chúc và cách thể hiện viết tay/in | Cao | ✅ |
 | FR-13 | Xem tổng giá và cấu hình hộp quà trước khi đặt | Cao | ✅ |
-| FR-14 | Đặt mua hộp custom độc lập với giỏ hàng: chọn địa chỉ, lưu cấu hình và tạo đơn trực tiếp (cần đăng nhập) | Cao | ✅ |
-| FR-15 | Hướng dẫn chọn hộp theo sức chứa; khi đặt mua, BE kiểm tra tối thiểu 3 món quà, tồn kho, eligibility, trọng lượng và kích thước | Cao | ✅ |
+| FR-13a | Xóa món `REGULAR`, phụ kiện hoặc thiệp khỏi hộp đang gom; khách có thể đổi hộp chứa bằng cách chọn hộp khác | Trung bình | ✅ |
+| FR-14 | Đặt mua hộp custom độc lập với giỏ hàng: chọn địa chỉ, lưu cấu hình và tạo đơn trực tiếp (cần đăng nhập); khi thành công xóa nháp và mã cấu hình đã lưu trên thiết bị | Cao | ✅ |
+| FR-15 | Hướng dẫn chọn hộp theo sức chứa; khi đặt mua, BE kiểm tra món quà, tồn kho, eligibility, trọng lượng và kích thước | Cao | ✅ |
 | FR-16 | Trang chủ hiển thị danh mục và sản phẩm hot trong tháng; thông tin liên hệ Zalo/Facebook người bán | Cao | ✅ |
 
 ### 2.3 Quản trị viên
@@ -75,7 +76,7 @@ Cột **FE** thể hiện trạng thái phía frontend hiện tại (dùng mock 
   `PENDING_CONFIRMATION → CONFIRMED → PROCESSING → PACKAGING → READY_TO_SHIP → SHIPPING → DELIVERED → COMPLETED`; có thể `CANCELLED` trước khi giao cho vận chuyển, `FAILED` khi giao thất bại, `RETURN_REQUESTED → RETURNED` khi trả hàng. Huỷ / giao thất bại / trả hàng hoàn lại tồn kho. `COMPLETED`, `CANCELLED`, `RETURNED`, `FAILED` là trạng thái cuối.
 - **Xác thực & phân quyền**: JWT; vai trò `ROLE_USER` / `ROLE_ADMIN`; tài khoản `SUSPENDED`/`INACTIVE` không đăng nhập được; `/cart`, `/checkout`, `/orders` cần đăng nhập, `/admin` cần `ROLE_ADMIN`.
 - **Chính sách tổng hợp** (set quà, hộp tùy chỉnh): có thành phần `NO_RETURN` → cả dòng không đổi trả; tỷ lệ đặt cọc = cao nhất trong các thành phần. Tiền cọc = làm tròn(thành tiền dòng × tỷ lệ). Đơn có cọc tách `ADVANCE_PAYMENT` + `REMAINING_PAYMENT`; không dùng COD.
-- **Hộp quà tùy chỉnh**: lưu cấu hình rồi tạo đơn riêng qua `/gift-boxes/{id}/purchase`, không thêm/xóa cart item; cần địa chỉ giao hàng và tối thiểu 3 món không phải phụ kiện/thiệp. BE xác minh quyền sở hữu, eligibility, trạng thái, tồn kho, trọng lượng và kích thước. Hộp custom không được checkout cùng giỏ hàng.
+- **Hộp quà tùy chỉnh**: lưu cấu hình rồi tạo đơn riêng qua `/gift-boxes/{id}/purchase`, không thêm/xóa cart item; cần địa chỉ giao hàng và ít nhất 1 món không phải phụ kiện/thiệp. BE xác minh quyền sở hữu, eligibility, trạng thái, tồn kho, trọng lượng và kích thước. Hộp custom không được checkout cùng giỏ hàng.
 - **Đánh giá**: chỉ đơn `DELIVERED`/`COMPLETED` của chính người dùng; mỗi nguồn mua một lần; điểm trung bình theo sản phẩm gộp mọi biến thể.
 - **Số điện thoại**: định dạng di động VN `0xxxxxxxxx` hoặc `+84xxxxxxxxx`.
 

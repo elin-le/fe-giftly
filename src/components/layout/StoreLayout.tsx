@@ -1,5 +1,6 @@
 import { AnimatePresence } from 'motion/react'
-import { Outlet, useLocation } from 'react-router-dom'
+import { useLayoutEffect } from 'react'
+import { Outlet, useLocation, useNavigationType } from 'react-router-dom'
 import { ContactLinks } from './ContactLinks'
 import { MobileTabBar } from './MobileTabBar'
 import { PageTransition } from './PageTransition'
@@ -7,6 +8,11 @@ import { StoreHeader } from './StoreHeader'
 
 export function StoreLayout() {
   const { pathname } = useLocation()
+  const navigationType = useNavigationType()
+
+  useLayoutEffect(() => {
+    if (pathname === '/' && navigationType !== 'POP') window.scrollTo(0, 0)
+  }, [navigationType, pathname])
 
   return (
     <div className="flex min-h-dvh flex-col">

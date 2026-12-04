@@ -16,7 +16,7 @@ const makeRequest = (reviewStatus: GiftBoxReviewStatus): GiftBoxRequest => ({
   customer: { id: 'u1', fullName: 'Lan Anh', email: 'user@giftly.vn', phone: '0901234567' },
   view: {
     id: 'g1', box: line('Hộp S', 'BOX'), items: [line('Bánh quy', 'PRODUCT')], price: 100000, returnPolicy: 'NO_RETURN', advancePaymentPercent: 0,
-    reviewStatus, reviewNote: null, capacityRatio: 110, requiresReview: true, overflowPercent: 10,
+    reviewStatus, reviewNote: null, capacityRatio: 110, requiresReview: true, overflowPercent: 10, capacityEstimate: null,
   },
   inner: null, maxWeight: null, orderId: null, orderNumber: null, updatedAt: '2026-01-01T00:00:00',
 })

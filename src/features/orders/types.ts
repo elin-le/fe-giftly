@@ -136,6 +136,27 @@ export interface Order {
   payments: Payment[]
 }
 
+export interface CustomerOrdersQuery {
+  cursor?: string
+  pageSize?: number
+  keyword?: string
+  date?: string
+  fromDate?: string
+  toDate?: string
+  amount?: number
+  minAmount?: number
+  maxAmount?: number
+}
+
+export type CustomerOrderFilters = Omit<CustomerOrdersQuery, 'cursor' | 'pageSize'>
+
+export interface CustomerOrdersPage {
+  orders: Order[]
+  nextCursor: string | null
+  hasMore: boolean
+  totalSize: number
+}
+
 /** Đơn được tạo từ giỏ hàng của người dùng hiện tại. */
 export interface CreateOrderPayload {
   addressId: string

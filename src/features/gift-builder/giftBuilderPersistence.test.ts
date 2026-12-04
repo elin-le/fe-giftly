@@ -1,5 +1,6 @@
 import { EMPTY_DRAFT, chooseBox } from './giftBox'
 import {
+  clearGiftBoxPersistence,
   clearSavedGiftBoxId,
   readGiftBoxDraftCache,
   readSavedGiftBoxId,
@@ -38,5 +39,20 @@ describe('giftBuilderPersistence', () => {
 
     clearSavedGiftBoxId('user-1')
     expect(readSavedGiftBoxId('user-1')).toBeNull()
+  })
+
+  it('xóa nháp hiện tại, nháp guest được di trú và ID cấu hình sau khi mua', () => {
+    const draft = chooseBox(EMPTY_DRAFT, entryOf(makeBox()))
+    saveGiftBoxDraftCache(null, draft)
+    saveGiftBoxDraftCache('user-1', draft)
+    saveGiftBoxId('user-1', 'config-1')
+    saveGiftBoxId('user-2', 'other-config')
+
+    clearGiftBoxPersistence('user-1')
+
+    expect(readGiftBoxDraftCache('user-1')).toEqual({ draft: null, invalid: false })
+    expect(readGiftBoxDraftCache(null)).toEqual({ draft: null, invalid: false })
+    expect(readSavedGiftBoxId('user-1')).toBeNull()
+    expect(readSavedGiftBoxId('user-2')).toBe('other-config')
   })
 })
