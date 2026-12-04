@@ -37,7 +37,7 @@ describe('DecorStep', () => {
     expect(secondOption).toHaveAttribute('aria-pressed', 'true')
   })
 
-  it('nêu lý do khi phụ kiện không thể thêm vì vượt sức chứa', () => {
+  it('does not apply the regular-item size limit to packaging accessories', () => {
     const oversized = entryOf(makeAccessory({
       id: 'oversized-wrap',
       name: 'Phụ kiện quá khổ',
@@ -59,7 +59,6 @@ describe('DecorStep', () => {
       />,
     )
 
-    expect(screen.getByRole('button', { name: /Phụ kiện quá khổ/ })).toBeDisabled()
-    expect(screen.getByRole('status')).toHaveTextContent('Lựa chọn này vượt quá sức chứa cho phép của hộp.')
+    expect(screen.getByRole('button', { name: /Phụ kiện quá khổ/ })).toBeEnabled()
   })
 })

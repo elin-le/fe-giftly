@@ -92,6 +92,78 @@ describe('gateway: catalog', () => {
 })
 
 describe('gateway: giỏ hàng, đơn, địa chỉ', () => {
+  it('đơn của tôi giữ phân trang/filter và map tên component theo DTO backend', async () => {
+    be.onGet('/orders').reply((config) => {
+      expect(config.params).toEqual({
+        cursor: '2026-11-20T08:00:00Z',
+        pageSize: 20,
+        keyword: 'Nến',
+        fromDate: '2026-11-01',
+        toDate: '2026-11-30',
+        minAmount: 100000,
+        maxAmount: 500000,
+      })
+      return envelope({
+        orders: [{
+          id: 'o1',
+          orderNumber: 'GFT-001',
+          subtotal: 100000,
+          shippingFee: 0,
+          totalAmount: 100000,
+          status: 'PROCESSING',
+          orderedAt: '2026-11-20T08:00:00Z',
+          address: { id: 'a1', recipientName: 'An', phone: '0900000000', addressLine: '12 Lê Lợi' },
+          items: [{
+            id: 'oi1',
+            giftBoxConfigId: 'gb1',
+            productName: 'Hộp quà',
+            sku: 'BOX-1',
+            unitPrice: 100000,
+            quantity: 1,
+            subtotal: 100000,
+            components: [{
+              id: 'component-1',
+              productVariantId: 'v1',
+              productName: 'Nến thơm',
+              sku: 'CANDLE-1',
+              quantity: 1,
+              unitPrice: 50000,
+              isComplimentary: false,
+            }],
+          }],
+        }],
+        nextCursor: null,
+        hasMore: false,
+        totalSize: 1,
+      })
+    })
+    be.onGet('/payments/order/o1').reply(() => envelope([]))
+
+    const { data } = await client.get('/orders/mine', {
+      params: {
+        cursor: '2026-11-20T08:00:00Z',
+        pageSize: 20,
+        keyword: 'Nến',
+        fromDate: '2026-11-01',
+        toDate: '2026-11-30',
+        minAmount: 100000,
+        maxAmount: 500000,
+      },
+    })
+
+    expect(data).toMatchObject({
+      hasMore: false,
+      orders: [{
+        items: [{
+          itemNameSnapshot: 'Hộp quà',
+          skuSnapshot: 'BOX-1',
+          components: [{ productNameSnapshot: 'Nến thơm', skuSnapshot: 'CANDLE-1' }],
+        }],
+      }],
+    })
+    expect(be.history.get.filter((request) => request.url === '/orders')).toHaveLength(1)
+  })
+
   it('giỏ: gắn productId/tồn kho từ danh mục, đổi PATCH → PUT', async () => {
     be.onGet('/products').reply(() => envelope({ products: [product('p1')], nextCursor: null, hasMore: false }))
     be.onPut('/cart/items/ci1').reply(() => envelope({ id: 'cart', subtotal: 200, totalItems: 2, items: [{ id: 'ci1', productVariantId: 'v-p1', productName: 'SP p1', price: 100, thumbnailUrl: null, quantity: 2 }] }))
@@ -202,6 +274,32 @@ describe('gateway: giỏ hàng, đơn, địa chỉ', () => {
       giftBoxConfigId: 'gb1',
       components: [{ productNameSnapshot: 'Trà thảo mộc', skuSnapshot: 'TEA-1', unitPrice: 80000 }],
     })
+  })
+
+  it('xóa món thường bằng id dòng của gift box và trả cấu hình đã cập nhật', async () => {
+    be.onGet('/products').reply(() => envelope({ products: [product('p1')], nextCursor: null, hasMore: false }))
+    be.onDelete('/gift-boxes/gb1/items/item-1').reply(() => envelope({
+      id: 'gb1',
+      boxProduct: { variantId: 'v-box', name: 'Hộp quà', price: 279000, images: [] },
+      components: [],
+      items: [],
+      totalPrice: 279000,
+    }))
+
+    const { data } = await client.delete('/gift-boxes/gb1/items/item-1')
+
+    expect(data).toMatchObject({ id: 'gb1', items: [], price: 279000 })
+    expect(be.history.delete[0]?.url).toBe('/gift-boxes/gb1/items/item-1')
+    expect(be.history.delete[0]?.data).toBeUndefined()
+  })
+
+  it('xóa component theo componentType mà không gửi body', async () => {
+    be.onDelete('/gift-boxes/gb1/components/WRAPPING').reply(() => envelope(null))
+
+    await client.delete('/gift-boxes/gb1/components/WRAPPING')
+
+    expect(be.history.delete[0]?.url).toBe('/gift-boxes/gb1/components/WRAPPING')
+    expect(be.history.delete[0]?.data).toBeUndefined()
   })
 
   it('tạo hộp custom tách sản phẩm thành items và component, giữ lời nhắn thiệp', async () => {

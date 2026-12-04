@@ -34,6 +34,17 @@ describe('giftBuilderStore', () => {
     expect(state().draft.items).toEqual([])
   })
 
+  it('xóa món theo biến thể mà không thay đổi hộp', () => {
+    const gift = entryOf(makeGift())
+    state().chooseBox(entryOf(makeBox()))
+    state().addItem(gift)
+
+    state().removeItem(gift.variant.id)
+
+    expect(state().draft.box?.variantId).toBe('bv1')
+    expect(state().draft.items).toEqual([])
+  })
+
   it('reset đưa về bản nháp rỗng', () => {
     state().chooseBox(entryOf(makeBox()))
     state().reset()

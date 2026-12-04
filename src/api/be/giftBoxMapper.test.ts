@@ -4,6 +4,29 @@ import { makeVariant } from '@/features/products/testUtils'
 import { mapGiftBox } from './giftBoxMapper'
 
 describe('mapGiftBox', () => {
+  it('maps the backend capacity estimate without recalculating it', () => {
+    const boxEntry = entryOf(makeBox())
+    const capacityEstimate = {
+      occupiedVolumeCm3: 125.5,
+      capacityVolumeCm3: 100,
+      fillPercentage: 125.5,
+      complete: true,
+    }
+
+    const view = mapGiftBox(
+      {
+        id: 'config-1',
+        boxProduct: { variantId: boxEntry.variant.id, name: boxEntry.product.name, price: boxEntry.variant.price },
+        items: [],
+        totalPrice: boxEntry.variant.price,
+        capacityEstimate,
+      },
+      new Map([[boxEntry.variant.id, boxEntry]]),
+    )
+
+    expect(view.capacityEstimate).toEqual(capacityEstimate)
+  })
+
   it('retains catalog metadata needed to restore a draft after reload', () => {
     const boxEntry = entryOf(makeBox())
     const giftEntry = entryOf(makeGift({
@@ -45,6 +68,7 @@ describe('mapGiftBox', () => {
       maxWeight: boxEntry.variant.giftBoxDetail?.maxWeight,
     })
     expect(restored.items[0]).toMatchObject({
+      id: 'line-1',
       variantId: giftEntry.variant.id,
       quantity: 2,
       stockQuantity: 8,

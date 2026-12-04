@@ -1,6 +1,6 @@
 import { MESSAGE_MAX_LENGTH, MAX_CONTENT_ITEMS } from './constants'
 import { isComplimentaryInBox } from './componentRole'
-import { computeFill, getFitStatus, type Fill, type FitStatus } from './fit'
+import { fitsInsideBox, toGrams } from './fit'
 import { entryName, type VariantEntry } from './catalog'
 import { mergePolicies, type MergedPolicy } from '@/features/products/policy'
 import { getThumbnailUrl, isVariantPurchasable } from '@/features/products/productRules'
@@ -23,6 +23,7 @@ export const toBoxChoice = (entry: VariantEntry): BoxChoice => ({
 })
 
 export const toBoxItem = (entry: VariantEntry, quantity: number, previous?: BoxItem): BoxItem => ({
+  ...(previous?.id && { id: previous.id }),
   variantId: entry.variant.id,
   productId: entry.product.id,
   productName: entryName(entry),
@@ -53,7 +54,7 @@ export const countContent = (draft: GiftBoxDraft): number =>
 export const getItemQuantity = (draft: GiftBoxDraft, variantId: string): number =>
   draft.items.find((item) => item.variantId === variantId)?.quantity ?? 0
 
-/** Số lượng tối đa của một biến thể theo tồn kho, giới hạn số món và sức chứa hiện tại. */
+/** Số lượng tối đa theo tồn kho, giới hạn số món, tải trọng và kích thước từng món. */
 export function getMaxItemQuantity(draft: GiftBoxDraft, entry: VariantEntry): number {
   if (!isVariantPurchasable(entry.variant) || entry.product.status !== 'AVAILABLE') return 0
 
@@ -64,7 +65,21 @@ export function getMaxItemQuantity(draft: GiftBoxDraft, entry: VariantEntry): nu
 
   for (let quantity = stockLimit; quantity > 0; quantity--) {
     const items = [...others, toBoxItem(entry, quantity, current)]
-    if (getFitStatus(computeFill(draft.box, items)) !== 'OVER_LIMIT') return quantity
+    const maxWeightG = draft.box?.maxWeight ? toGrams(draft.box.maxWeight) : null
+    const weightUsedG = items.reduce(
+      (sum, item) => sum + (item.weight ? toGrams(item.weight) * item.quantity : 0),
+      0,
+    )
+    const exceedsWeight = maxWeightG !== null && weightUsedG > maxWeightG
+    const boxInner = draft.box?.inner
+    const itemDoesNotFit = boxInner !== null
+      && boxInner !== undefined
+      && items.some((item) =>
+        item.productType === 'REGULAR'
+        && item.dimensions !== null
+        && !fitsInsideBox(item.dimensions, boxInner),
+      )
+    if (!exceedsWeight && !itemDoesNotFit) return quantity
   }
   return 0
 }
@@ -72,8 +87,6 @@ export function getMaxItemQuantity(draft: GiftBoxDraft, entry: VariantEntry): nu
 /** Giá hộp = giá hộp chứa + Σ giá (đã miễn phí phụ kiện) × số lượng; khớp cách server tính. */
 export const calcGiftBoxTotal = (draft: GiftBoxDraft): number =>
   (draft.box?.price ?? 0) + draft.items.reduce((sum, item) => sum + getItemPrice(item) * item.quantity, 0)
-
-export const getFill = (draft: GiftBoxDraft): Fill => computeFill(draft.box, draft.items)
 
 /** Chính sách tổng hợp của hộp (không đổi trả nếu có món không đổi trả; đặt cọc theo tỷ lệ cao nhất). */
 export const getDraftPolicy = (draft: GiftBoxDraft): MergedPolicy =>
@@ -114,6 +127,11 @@ export const addItem = (draft: GiftBoxDraft, entry: VariantEntry): GiftBoxDraft 
 export const toggleItem = (draft: GiftBoxDraft, entry: VariantEntry): GiftBoxDraft =>
   setItemQuantity(draft, entry, getItemQuantity(draft, entry.variant.id) > 0 ? 0 : 1)
 
+export const removeDraftItem = (draft: GiftBoxDraft, variantId: string): GiftBoxDraft => {
+  const items = draft.items.filter((item) => item.variantId !== variantId)
+  return items.length === draft.items.length ? draft : { ...draft, items }
+}
+
 /** Đặt lời chúc và cách thể hiện cho một thiệp trong hộp. */
 export function setCardMessage(
   draft: GiftBoxDraft, variantId: string, patch: { messageText?: string; messageRenderingMethod?: MessageRenderingMethod },
@@ -130,16 +148,6 @@ export function setCardMessage(
         : item,
     ),
   }
-}
-
-export const getDraftFitStatus = (draft: GiftBoxDraft): FitStatus => getFitStatus(getFill(draft))
-
-/** Lời nhắc không chặn: thiếu món so với thể tích hộp, hoặc vượt nhẹ nên admin sẽ xem xét. */
-export function getDraftNotice(draft: GiftBoxDraft): { tone: 'info' | 'warning'; text: string } | null {
-  const status = getDraftFitStatus(draft)
-  if (status === 'UNDER') return { tone: 'info', text: 'Hộp còn trống khá nhiều — bạn có thể thêm món, hoặc chọn hộp nhỏ hơn cho vừa vặn.' }
-  if (status === 'OVER_REVIEW') return { tone: 'warning', text: 'Các món hơi vượt sức chứa của hộp. Máy chủ sẽ kiểm tra lại kích thước và trọng lượng khi bạn đặt mua.' }
-  return null
 }
 
 /**
@@ -196,6 +204,7 @@ export function draftFromView(view: GiftBoxView, entries: readonly VariantEntry[
         }
     return {
       ...item,
+      ...(line.id && { id: line.id }),
       ...(entry && {
         productName: line.productName,
         optionLabel: line.optionLabel,
@@ -220,9 +229,26 @@ export function getDraftIssues(draft: GiftBoxDraft): string[] {
   const issues: string[] = []
   const contentCount = countContent(draft)
   if (contentCount === 0) issues.push('Hộp quà chưa có món nào.')
-  else if (contentCount < 3) issues.push('Hộp quà cần ít nhất 3 món (không tính phụ kiện và thiệp).')
   if (countItems(draft.items) > MAX_CONTENT_ITEMS) issues.push(`Hộp chỉ chứa tối đa ${MAX_CONTENT_ITEMS} món.`)
-  if (getFitStatus(getFill(draft)) === 'OVER_LIMIT') issues.push('Các món vượt quá xa sức chứa của hộp — hãy bớt món hoặc chọn hộp lớn hơn.')
+  const maxWeightG = draft.box.maxWeight ? toGrams(draft.box.maxWeight) : null
+  const weightUsedG = draft.items.reduce(
+    (sum, item) => sum + (item.weight ? toGrams(item.weight) * item.quantity : 0),
+    0,
+  )
+  if (maxWeightG !== null && weightUsedG > maxWeightG) {
+    issues.push('Các món vượt quá trọng lượng tối đa của hộp.')
+  }
+  if (draft.box.inner) {
+    for (const item of draft.items) {
+      if (
+        item.productType === 'REGULAR'
+        && item.dimensions !== null
+        && !fitsInsideBox(item.dimensions, draft.box.inner)
+      ) {
+        issues.push(`"${item.productName}" không vừa kích thước lòng hộp.`)
+      }
+    }
+  }
   for (const item of draft.items) {
     if (item.quantity > item.stockQuantity) issues.push(`"${item.productName}" chỉ còn ${item.stockQuantity} sản phẩm.`)
     if (item.messageText.length > MESSAGE_MAX_LENGTH) issues.push(`Lời chúc tối đa ${MESSAGE_MAX_LENGTH} ký tự.`)

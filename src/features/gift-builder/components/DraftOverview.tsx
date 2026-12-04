@@ -1,16 +1,30 @@
-import { PackageOpen } from 'lucide-react'
+import { PackageOpen, Trash2 } from 'lucide-react'
+import { toApiError } from '@/api/errors'
 import { Button } from '@/components/ui/button'
+import { formatCurrency } from '@/lib/format'
+import { notify } from '@/lib/notify'
+import { useGiftBuilderActions } from '../GiftBuilderActionsContext'
 import { calcGiftBoxTotal, countItems, getItemPrice } from '../giftBox'
 import type { GiftBoxDraft } from '../types'
-import { formatCurrency } from '@/lib/format'
 
 interface DraftOverviewProps {
   draft: GiftBoxDraft
   onContinue: () => void
+  onChangeBox: () => void
 }
 
-export function DraftOverview({ draft, onContinue }: DraftOverviewProps) {
+export function DraftOverview({ draft, onContinue, onChangeBox }: DraftOverviewProps) {
   const itemCount = countItems(draft.items)
+  const { removeItem, removingVariantId } = useGiftBuilderActions()
+
+  const handleRemove = async (variantId: string, productName: string) => {
+    try {
+      await removeItem(variantId)
+      notify.success(`Đã xóa ${productName} khỏi hộp đang gom.`)
+    } catch (error) {
+      notify.error(toApiError(error).message)
+    }
+  }
 
   return (
     <section aria-label="Nội dung hộp đang gom" className="flex flex-col gap-5 rounded-card border border-primary/30 bg-surface-raised p-5 shadow-soft">
@@ -22,25 +36,30 @@ export function DraftOverview({ draft, onContinue }: DraftOverviewProps) {
         </div>
       </div>
 
-      <div className="flex items-center gap-3 rounded-2xl border border-border bg-surface p-3">
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-surface p-3">
         {draft.box?.imageUrl ? (
           <img src={draft.box.imageUrl} alt={`Ảnh ${draft.box.productName}`} className="size-14 shrink-0 rounded-xl object-cover" />
         ) : (
           <PackageOpen className="size-10 shrink-0 text-muted-foreground" aria-hidden />
         )}
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <p className="text-xs text-muted-foreground">Hộp chứa</p>
           <p className="truncate font-semibold">{draft.box?.productName ?? 'Chưa chọn hộp'}</p>
           {draft.box?.optionLabel && <p className="text-sm text-muted-foreground">{draft.box.optionLabel}</p>}
         </div>
-        {draft.box && <p className="ml-auto shrink-0 font-semibold">{formatCurrency(draft.box.price)}</p>}
+        <div className="ml-auto flex shrink-0 items-center gap-2">
+          {draft.box && <p className="shrink-0 font-semibold">{formatCurrency(draft.box.price)}</p>}
+          <Button variant="outline" size="md" className="px-4" onClick={onChangeBox}>
+            {draft.box ? 'Đổi hộp' : 'Chọn hộp'}
+          </Button>
+        </div>
       </div>
 
       {draft.items.length > 0 ? (
         <ul aria-label="Món trong bản nháp" className="flex flex-col gap-2">
           {draft.items.map((item) => (
-            <li key={item.variantId} className="flex min-w-0 items-center justify-between gap-3 rounded-2xl border border-border bg-surface p-3 text-sm">
-              <span className="flex min-w-0 items-center gap-3">
+            <li key={item.variantId} className="flex min-w-0 items-center gap-3 rounded-2xl border border-border bg-surface p-3 text-sm">
+              <span className="flex min-w-0 flex-1 items-center gap-3">
                 {item.imageUrl ? (
                   <img src={item.imageUrl} alt={`Ảnh ${item.productName}`} className="size-12 shrink-0 rounded-xl object-cover" />
                 ) : (
@@ -55,6 +74,20 @@ export function DraftOverview({ draft, onContinue }: DraftOverviewProps) {
               <span className="shrink-0 text-muted-foreground">
                 {getItemPrice(item) === 0 ? 'Miễn phí' : formatCurrency(getItemPrice(item) * item.quantity)}
               </span>
+              {(item.productType === 'REGULAR'
+                || item.productType === 'PACKAGING_ACCESSORY'
+                || item.productType === 'GREETING_CARD') && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="shrink-0 text-danger hover:bg-danger/10"
+                  aria-label={`Xóa ${item.productName} khỏi hộp`}
+                  disabled={removingVariantId !== null}
+                  onClick={() => void handleRemove(item.variantId, item.productName)}
+                >
+                  <Trash2 aria-hidden />
+                </Button>
+              )}
             </li>
           ))}
         </ul>

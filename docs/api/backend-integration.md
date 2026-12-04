@@ -9,6 +9,8 @@ phần dịch sang BE nằm hoàn toàn trong `src/api/be/` ("gateway"), feature
 ## Gateway làm gì
 - Bóc envelope `{success,message,data,timestamp}`; lỗi 401/403 và lỗi thường đều đọc `message`.
 - Đổi endpoint/phương thức (vd. `PATCH /cart/items/:id` → `PUT`, `/orders/mine` → `GET /orders`, quản trị → `/admin/...`).
+- Đơn khách hàng giữ nguyên phân trang cursor `orders/nextCursor/hasMore/totalSize`, chuyển tiếp query tìm kiếm/ngày/tổng tiền; chỉ tải trang hiện tại và bổ sung thanh toán cho các đơn trong trang.
+- Snapshot thành phần đơn từ BE (`productName`, `sku`) được map sang `productNameSnapshot`, `skuSnapshot` của FE.
 - Gom phân trang con trỏ (`cursor`) và offset (`page/size`) thành mảng đầy đủ khi luồng cần toàn bộ catalog; giao diện đánh giá giữ nguyên trang để khách/admin điều hướng theo trang.
 - Map DTO → kiểu domain của FE (`mapProduct`, `mapCart`, `mapOrder`, `mapReview`, `mapGiftBox`, ...).
 - Login/register: BE chỉ trả `{accessToken,email,fullName}` nên gọi thêm `GET /users/me`; vai trò lấy từ `roles` nếu BE có, nếu không thì thăm dò `GET /admin/dashboard/stats` (200 = ADMIN).
@@ -16,7 +18,7 @@ phần dịch sang BE nằm hoàn toàn trong `src/api/be/` ("gateway"), feature
 - Analytics: `GET /admin/analytics` chuyển `from`/`to` sang cả `/admin/analytics/overview` và `/admin/analytics/revenue/daily`; giao diện hiển thị đúng số liệu thanh toán BE trả.
 - Yêu cầu hộp quà admin: list/chi tiết/tạo/sửa/review/xóa gọi các route `/admin/gift-box-requests`; list giữ `PageResponse` và lọc theo `status`.
 - Category: ảnh đơn được gửi/nhận dưới dạng `{publicId, secureUrl}`; PUT chỉ gửi `removeImage: true` khi cần xóa.
-- Hộp custom: `POST /gift-boxes` tạo cấu hình; `GET /gift-boxes/{id}` khôi phục; `PUT /gift-boxes/{id}` thay toàn bộ hộp/món/component, giữ ID; `POST /gift-boxes/{id}/purchase {addressId, quantity: 1}` tạo đơn trực tiếp, độc lập với cart.
+- Hộp custom: `POST /gift-boxes` tạo cấu hình; `GET /gift-boxes/{id}` khôi phục; `PUT /gift-boxes/{id}` thay toàn bộ hộp/món/component, giữ ID; `DELETE /gift-boxes/{giftBoxId}/items/{itemId}` xóa món thường theo ID dòng `items[].id` (không phải `variantId`); `DELETE /gift-boxes/{giftBoxId}/components/{componentType}` xóa phụ kiện/thiệp theo loại; `POST /gift-boxes/{id}/purchase {addressId, quantity: 1}` tạo đơn trực tiếp, độc lập với cart. Các response có `capacityEstimate` do BE tính; FE hiển thị là ước tính, không tự tính khi dữ liệu thiếu, và gợi ý liên hệ Zalo nếu `fillPercentage > 100`.
 - Catalog Gift Builder: chuyển `customOnly` thành `type=CUSTOM`, truyền `customComponentType` tới `GET /products`; admin chọn loại thành phần custom cho phụ kiện đóng gói.
 - Chi tiết sản phẩm: tìm trong danh sách rồi bổ sung `/bundles/variants/{id}/policy|components|option-groups|gift-box-detail`.
 - Đánh giá sản phẩm: chuyển `page`, `size`, `sort`, `rating` tới `GET /reviews/product/{id}`; admin reviews gọi `GET /admin/reviews` theo `page/size/sort`. Hai giao diện giữ phân trang từ `PageResponse` và hiển thị `imageUrls`; review mới gửi JSON kèm tối đa 3 cặp `publicId`/`secureUrl`.
@@ -40,8 +42,10 @@ phần dịch sang BE nằm hoàn toàn trong `src/api/be/` ("gateway"), feature
 - Gift Builder phân trang phía FE danh sách hộp, món, phụ kiện và thiệp sau khi tải catalog lọc từ BE.
 - FE phân loại sản phẩm thường vào `items`, còn phụ kiện/thiệp vào `components`; component thiệp gửi kèm lời chúc nếu có.
 - Bản nháp khách lưu ở local storage; bản nháp tài khoản được cache theo user ID và autosave bằng `POST` lần đầu, sau đó `PUT`. Khi tải lại, FE gọi `GET /gift-boxes/{id}` rồi bổ sung thông tin biến thể từ catalog để khôi phục giao diện.
+- Ở màn “Hộp đang gom”, khách có thể xóa món `REGULAR`, phụ kiện và thiệp. FE tuần tự hóa thao tác với autosave, tra `items[].id` khi xóa món thường, xóa component theo `componentType`, rồi tải lại cấu hình; hộp chứa được đổi ở bước chọn hộp, không xóa riêng.
 - Review yêu cầu địa chỉ giao hàng, sau đó lưu cấu hình rồi mua trực tiếp qua `/gift-boxes/{id}/purchase`; cart không bị sửa. Nếu mua thất bại sau khi lưu config, FE giữ ID cấu hình để retry mà không tạo thêm cấu hình mới.
-- Endpoint purchase yêu cầu tối thiểu 3 món không phải phụ kiện/thiệp và BE xác minh tồn kho, eligibility, kích thước và khối lượng trước khi tạo order snapshot.
+- Độ đầy hiển thị theo `capacityEstimate` của BE (tổng thể tích món `REGULAR` / thể tích lòng hộp, không tính phụ kiện và thiệp); nếu `complete=false`, FE báo thiếu dữ liệu thay vì tự tính. FE đánh dấu rõ đây là ước tính, không mô phỏng cách xếp món; khi vượt 100% sẽ cung cấp liên kết Zalo để được tư vấn.
+- **Cần cập nhật BE**: cho phép purchase khi cấu hình có từ 1 món `REGULAR` trở lên (không tính phụ kiện/thiệp), thay vì mức tối thiểu 3 món theo contract BE hiện tại. Nếu BE chưa triển khai thay đổi này, các đơn có 1–2 món vẫn sẽ bị BE từ chối; BE tiếp tục xác minh tồn kho, eligibility, kích thước và khối lượng trước khi tạo order snapshot.
 
 ## Lưu sản phẩm (admin) — nhiều bước (BE v1.1–v1.7)
 BE không có API "lưu tất cả", nên `src/api/be/productSync.ts` gọi lần lượt; lỗi được gắn nhãn bước (`Lỗi ở bước "tạo tuỳ chọn …"`), các bước trước đã được lưu.

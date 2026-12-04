@@ -8,7 +8,9 @@ import { appRoutes } from './router'
 
 vi.mock('@/features/cart/api/cartApi', () => ({ cartApi: { get: vi.fn() } }))
 vi.mock('@/features/products/api/productsApi', () => ({ productsApi: { list: vi.fn(), categories: vi.fn() } }))
-vi.mock('@/features/orders/api/ordersApi', () => ({ ordersApi: { listMine: vi.fn().mockResolvedValue([]) } }))
+vi.mock('@/features/orders/api/ordersApi', () => ({
+  ordersApi: { listMine: vi.fn().mockResolvedValue({ orders: [], nextCursor: null, hasMore: false, totalSize: 0 }) },
+}))
 vi.mock('@/features/addresses/api/addressesApi', () => ({
   addressesApi: { list: vi.fn().mockResolvedValue([]), provinces: vi.fn().mockResolvedValue([]), communes: vi.fn().mockResolvedValue([]) },
 }))

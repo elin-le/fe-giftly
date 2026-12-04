@@ -1,6 +1,7 @@
 import { apiClient } from '@/api/client'
 import { ensureObject } from '@/api/ensureObject'
 import type { Order } from '@/features/orders/types'
+import type { CustomComponentType } from '@/features/products/types'
 import type {
   AdminGiftBoxRequestConfigInput,
   CreateAdminGiftBoxRequestInput,
@@ -11,7 +12,7 @@ import type {
   GiftBoxView,
 } from '../types'
 
-const VIEW_KEYS = ['id', 'box', 'items', 'price'] as const
+const VIEW_KEYS = ['id', 'box', 'items', 'price', 'capacityEstimate'] as const
 
 export const giftBoxApi = {
   /** Lưu cấu hình hộp (`gift_box_config`); server kiểm tra thành phần, tồn kho và tính giá. */
@@ -24,6 +25,15 @@ export const giftBoxApi = {
   /** Khách chỉnh yêu cầu của mình; bị từ chối (409) sau khi admin đã duyệt. */
   update: (id: string, payload: GiftBoxPayload) =>
     apiClient.put<unknown>(`/gift-box-configs/${id}`, payload).then((res) => ensureObject<GiftBoxView>(res.data, VIEW_KEYS)),
+
+  removeItem: (giftBoxId: string, itemId: string) =>
+    apiClient
+      .delete<unknown>(`/gift-boxes/${encodeURIComponent(giftBoxId)}/items/${encodeURIComponent(itemId)}`)
+      .then((res) => ensureObject<GiftBoxView>(res.data, VIEW_KEYS)),
+
+  removeComponent: (giftBoxId: string, componentType: CustomComponentType) =>
+    apiClient.delete(`/gift-boxes/${encodeURIComponent(giftBoxId)}/components/${encodeURIComponent(componentType)}`)
+      .then(() => undefined),
 
   purchase: (id: string, addressId: string, visitorId?: string) =>
     apiClient.post<unknown>(`/gift-boxes/${id}/purchase`, { addressId, quantity: 1, ...(visitorId ? { visitorId } : {}) }).then((res) => ensureObject<Order>(res.data, ['id', 'orderNumber', 'items'])),

@@ -73,6 +73,8 @@ interface Commune { code; name; type; provinceCode; provinceName; postalCode: st
 
 // ── Hộp quà tùy chỉnh ────────────────────────────────────────────────
 interface GiftBoxLine {
+  id?: string /* ID dòng trên server; dùng để xóa món REGULAR, không phải variantId */
+  componentType?: CustomComponentType /* loại component dùng khi xóa phụ kiện/thiệp */
   variantId; productId; productName; optionLabel: string | null; productType; role: ComponentRole
   listPrice; unitPrice /* 0 nếu miễn phí */; isComplimentary; quantity
   messageText: string | null; messageRenderingMethod: MessageRenderingMethod | null   // chỉ thiệp
@@ -82,9 +84,11 @@ interface GiftBoxView {                              // gift_box_config + gift_b
   returnPolicy: ReturnPolicy; advancePaymentPercent: number         // chính sách tổng hợp
   reviewStatus: 'PENDING' | 'APPROVED' | 'REJECTED' | 'REVISION_REQUIRED'  // gift_box_config.review_status, mặc định PENDING
   reviewNote: string | null                          // gift_box_config.review_note: lý do tự sinh hoặc phản hồi của admin
-  capacityRatio: number | null                       // gift_box_config.capacity_ratio: % thể tích lòng hộp đã dùng (0–100), chỉ tham khảo
+  capacityRatio: number | null                       // trường tương thích cho luồng duyệt cũ; không dùng làm độ đầy Gift Builder
   requiresReview: boolean                            // SUY RA (không lưu): vượt sức chứa trong dung sai → cần admin duyệt
   overflowPercent: number                            // SUY RA (không lưu): % vượt sức chứa chặt nhất, 0 nếu không vượt
+  capacityEstimate: { occupiedVolumeCm3: number | null; capacityVolumeCm3: number | null; fillPercentage: number | null; complete: boolean } | null
+                                                     // ước tính tổng thể tích do BE tính; fillPercentage có thể > 100
 }
 
 // ── Giỏ hàng ─────────────────────────────────────────────────────────
@@ -216,13 +220,21 @@ FE gửi tất cả lựa chọn trong `items`; gateway phân loại theo catalo
 ### `PUT /gift-box-configs/:id` (gateway tới `PUT /gift-boxes/:id`)
 Body cùng cấu trúc với FE `POST`; gateway chuyển đổi như trên. BE thay thế toàn bộ hộp, món và thành phần của cấu hình hiện tại, giữ nguyên ID. Cấu hình nháp của tài khoản được FE tự lưu lên BE sau khi thay đổi; khách chưa đăng nhập được lưu cục bộ và đồng bộ sau khi đăng nhập.
 
+### `DELETE /gift-boxes/:giftBoxId/items/:itemId`
+Xóa một món `REGULAR` khỏi hộp custom đã lưu, không có request body. `itemId` phải là `id` của dòng trong `items[]` từ response hộp (không dùng `variantId`); không dùng endpoint này để xóa phụ kiện/thiệp hoặc hộp bắt buộc. `200` trả cấu hình đã cập nhật trong `data`, không còn dòng vừa xóa và `totalPrice` được tính lại. `404` nếu không tìm thấy hộp/dòng; `400` nếu dòng không thuộc hộp, là component, hộp không thuộc tài khoản hoặc đã mua. FE lấy lại hộp để xác định dòng có đúng `variantId`, rồi gửi DELETE bằng ID dòng server trả về.
+
+### `DELETE /gift-boxes/:giftBoxId/components/:componentType`
+Xóa phụ kiện/thiệp theo loại component, không có request body. FE tải lại cấu hình sau DELETE để đồng bộ bản nháp; endpoint này không dùng cho món `REGULAR` hoặc hộp chứa. Hộp chứa vẫn bắt buộc, khách có thể đổi sang hộp khác trong bước chọn hộp.
+
 ### `POST /gift-boxes/:id/purchase`
-Body `{ "addressId": "…", "quantity": 1 }` → `200 Order`. Tạo đơn trực tiếp từ cấu hình đã lưu, không đọc/xóa/thay đổi giỏ. Cần đăng nhập và cấu hình thuộc người dùng hiện tại. BE kiểm tra tối thiểu 3 món quà không phải phụ kiện/thiệp, số lượng, trạng thái, tồn kho, eligibility, cân nặng và kích thước lòng hộp; order item trả snapshot của hộp và các component.
+Body `{ "addressId": "…", "quantity": 1 }` → `200 Order`. Tạo đơn trực tiếp từ cấu hình đã lưu, không đọc/xóa/thay đổi giỏ. Cần đăng nhập và cấu hình thuộc người dùng hiện tại; cấu hình phải có ít nhất 1 món quà không phải phụ kiện/thiệp. BE kiểm tra số lượng, trạng thái, tồn kho, eligibility, cân nặng và kích thước lòng hộp; order item trả snapshot của hộp và các component.
 
 | Endpoint | Quyền | Mô tả |
 |---|---|---|
 | `GET /gift-box-configs/:id` | chủ sở hữu | Đọc cấu hình đã lưu |
 | `PUT /gift-box-configs/:id` | chủ sở hữu | Thay toàn bộ nội dung cấu hình, giữ nguyên ID |
+| `DELETE /gift-boxes/:giftBoxId/items/:itemId` | chủ sở hữu | Xóa món `REGULAR`; `itemId` là `items[].id`, không phải `variantId`; trả cấu hình đã cập nhật |
+| `DELETE /gift-boxes/:giftBoxId/components/:componentType` | chủ sở hữu | Xóa phụ kiện/thiệp theo loại component; FE tải lại cấu hình |
 | `GET /admin/gift-box-requests` | ADMIN | Gateway trả 501 đến khi BE cung cấp endpoint và contract phân trang |
 | `PATCH /admin/gift-box-requests/:id` | ADMIN | Gateway trả 501 đến khi BE cung cấp endpoint duyệt |
 
@@ -247,10 +259,13 @@ Quy tắc:
 
 | Endpoint | Quyền |
 |---|---|
-| `GET /orders/mine` | đăng nhập — đơn của mình, mới nhất trước |
+| `GET /orders/mine?cursor=&pageSize=20&keyword=&date=&fromDate=&toDate=&amount=&minAmount=&maxAmount=` | đăng nhập — đơn của mình, phân trang cursor mới nhất trước |
 | `GET /orders` | ADMIN — mọi đơn |
 | `POST /orders` | đăng nhập |
 | `PATCH /orders/:id/status` | ADMIN |
+
+`GET /orders/mine` trả `{ orders: Order[], nextCursor: string | null, hasMore: boolean, totalSize: number }`.
+FE gửi `cursor` khi tải thêm và có thể lọc bằng `keyword`, ngày chính xác (`date`) hoặc khoảng ngày (`fromDate`/`toDate`), tổng tiền chính xác (`amount`) hoặc khoảng tiền (`minAmount`/`maxAmount`). Không kết hợp ngày chính xác với khoảng ngày, hoặc tổng tiền chính xác với khoảng tiền; ngày và tổng tiền hai đầu mút đều được tính. `totalSize` là số đơn trong trang trả về, không phải tổng số đơn phù hợp.
 
 ### `POST /orders`
 Body `{ "addressId": "…", "paymentMethod": "COD" | "ZALOPAY" }` → `201 Order`. Đơn tạo **từ giỏ hàng của người dùng**. Gateway tạo đơn rồi tạo payment tương ứng; backend chỉ chấp nhận `COD` và `ZALOPAY`.

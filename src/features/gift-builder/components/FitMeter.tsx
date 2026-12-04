@@ -1,68 +1,112 @@
+import { MessageCircle } from 'lucide-react'
 import { motion } from 'motion/react'
+import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/cn'
-import { MAX_CONTENT_ITEMS } from '../constants'
-import { formatVolume, formatWeight } from '../fit'
-import { getDraftFitStatus, getDraftNotice, getFill } from '../giftBox'
-import type { GiftBoxDraft } from '../types'
+import { SHOP_CONTACT } from '@/lib/shopContact'
+import { useGiftBuilderActions } from '../GiftBuilderActionsContext'
+import type { CapacityEstimate } from '../types'
 
-/** Thanh độ đầy của hộp (khối lượng / thể tích / số món — lấy chỉ số chặt nhất). */
-export function FitMeter({ draft }: { draft: GiftBoxDraft }) {
-  const fill = getFill(draft)
-  const status = getDraftFitStatus(draft)
-  const notice = getDraftNotice(draft)
-  const percent = Math.min(Math.round(fill.ratio * 100), 100)
-  const isOverLimit = status === 'OVER_LIMIT'
-  const needsReview = status === 'OVER_REVIEW'
-  const statusLabel = isOverLimit ? 'Vượt sức chứa' : needsReview ? 'Cần xem xét' : `${percent}%`
-  const innerVolumeMm3 = fill.innerVolumeMm3
-  const hasCompleteVolume = draft.items.length > 0
-    && draft.items.every((item) => item.dimensions !== null)
-    && innerVolumeMm3 !== null
+const volumeFormatter = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 })
+const percentageFormatter = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 })
+
+interface CompleteCapacityEstimate {
+  occupiedVolumeCm3: number
+  capacityVolumeCm3: number
+  fillPercentage: number
+}
+
+function getCompleteEstimate(
+  estimate: CapacityEstimate | null,
+  status: 'pending' | 'ready' | 'unavailable',
+): CompleteCapacityEstimate | null {
+  if (
+    status !== 'ready'
+    || !estimate?.complete
+    || estimate.fillPercentage === null
+    || !Number.isFinite(estimate.fillPercentage)
+    || estimate.fillPercentage < 0
+    || estimate.occupiedVolumeCm3 === null
+    || !Number.isFinite(estimate.occupiedVolumeCm3)
+    || estimate.capacityVolumeCm3 === null
+    || !Number.isFinite(estimate.capacityVolumeCm3)
+    || estimate.capacityVolumeCm3 <= 0
+  ) return null
+
+  return {
+    occupiedVolumeCm3: estimate.occupiedVolumeCm3,
+    capacityVolumeCm3: estimate.capacityVolumeCm3,
+    fillPercentage: estimate.fillPercentage,
+  }
+}
+
+export function FitMeter() {
+  const { capacityEstimate, capacityEstimateStatus } = useGiftBuilderActions()
+  const estimate = getCompleteEstimate(capacityEstimate, capacityEstimateStatus)
+  const fillPercentage = estimate?.fillPercentage ?? null
+  const isOverCapacity = fillPercentage !== null && fillPercentage > 100
+  const progressValue = fillPercentage === null ? 0 : Math.min(fillPercentage, 100)
+  const noEstimateMessage = capacityEstimateStatus === 'pending'
+    ? 'Đang cập nhật ước tính từ máy chủ…'
+    : capacityEstimateStatus === 'ready'
+      ? 'Chưa đủ dữ liệu để ước tính độ đầy. Một số kích thước sản phẩm hoặc hộp chưa được cung cấp.'
+      : 'Ước tính từ máy chủ sẽ hiển thị sau khi bạn đăng nhập và lưu hộp.'
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex justify-between text-sm">
-        <span className="text-muted-foreground">Độ đầy của hộp</span>
+      <div className="flex items-center justify-between gap-2 text-sm">
+        <span className="text-muted-foreground">Ước tính độ đầy</span>
         <span
-          className={cn('font-semibold', isOverLimit && 'text-danger', needsReview && 'text-warning')}
+          className={cn('font-semibold', isOverCapacity && 'text-danger')}
           aria-live="polite"
         >
-          {statusLabel}
+          {fillPercentage === null
+            ? capacityEstimateStatus === 'pending' ? 'Đang cập nhật' : 'Chưa có dữ liệu'
+            : `${percentageFormatter.format(fillPercentage)}%`}
         </span>
       </div>
-      <div
-        role="progressbar"
-        aria-label="Độ đầy của hộp"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={percent}
-        aria-valuetext={statusLabel}
-        className="h-2 overflow-hidden rounded-full bg-surface-raised"
-      >
-        <motion.div
-          className={cn('h-full rounded-full', isOverLimit ? 'bg-danger' : needsReview ? 'bg-warning' : 'bg-accent')}
-          initial={false}
-          animate={{ width: `${percent}%` }}
-          transition={{ type: 'spring', stiffness: 200, damping: 26 }}
-        />
-      </div>
-      <p className="text-xs text-muted-foreground">
-        {fill.count}/{MAX_CONTENT_ITEMS} món
-        {fill.maxWeightG !== null && ` · ${formatWeight({ value: fill.weightUsedG, unit: 'G' })} / ${formatWeight({ value: fill.maxWeightG, unit: 'G' })}`}
-        {hasCompleteVolume && innerVolumeMm3 !== null && ` · ${formatVolume(fill.volumeUsedMm3)} cm³ / ${formatVolume(innerVolumeMm3)} cm³`}
-      </p>
-      {notice && <FitNotice {...notice} />}
+      {fillPercentage !== null ? (
+        <div
+          role="progressbar"
+          aria-label="Ước tính độ đầy của hộp"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={progressValue}
+          aria-valuetext={`${percentageFormatter.format(fillPercentage)}% ước tính${isOverCapacity ? ', vượt sức chứa' : ''}`}
+          className="h-2 overflow-hidden rounded-full bg-surface-raised"
+        >
+          <motion.div
+            className={cn('h-full rounded-full', isOverCapacity ? 'bg-danger' : 'bg-accent')}
+            initial={false}
+            animate={{ width: `${progressValue}%` }}
+            transition={{ type: 'spring', stiffness: 200, damping: 26 }}
+          />
+        </div>
+      ) : (
+        <p role="status" className="rounded-2xl bg-lilac-soft p-3 text-xs text-foreground">
+          {noEstimateMessage}
+        </p>
+      )}
+      {estimate && (
+        <>
+          <p className="text-xs text-muted-foreground">
+            Tổng thể tích món: {volumeFormatter.format(estimate.occupiedVolumeCm3)} cm³ / {volumeFormatter.format(estimate.capacityVolumeCm3)} cm³.
+          </p>
+          <p className="text-xs text-muted-foreground">
+            Đây là ước tính tổng thể tích, không mô phỏng cách xếp món trong hộp.
+          </p>
+        </>
+      )}
+      {isOverCapacity && fillPercentage !== null && (
+        <div role="alert" className="flex flex-col gap-2 rounded-2xl bg-accent-soft p-3 text-xs text-accent-foreground">
+          <p>Vượt sức chứa ước tính: {percentageFormatter.format(fillPercentage)}%. Hãy liên hệ cửa hàng để được tư vấn cách sắp xếp hoặc chọn hộp phù hợp.</p>
+          <Button asChild variant="outline" className="h-auto min-h-10 whitespace-normal">
+            <a href={SHOP_CONTACT.zaloUrl} target="_blank" rel="noreferrer">
+              <MessageCircle aria-hidden="true" />
+              Liên hệ cửa hàng qua Zalo
+            </a>
+          </Button>
+        </div>
+      )}
     </div>
-  )
-}
-
-function FitNotice({ tone, text }: { tone: 'info' | 'warning'; text: string }) {
-  return (
-    <p
-      role="status"
-      className={cn('rounded-2xl p-3 text-xs font-medium', tone === 'warning' ? 'bg-accent-soft text-accent-foreground' : 'bg-lilac-soft text-foreground')}
-    >
-      {text}
-    </p>
   )
 }

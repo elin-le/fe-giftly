@@ -4,10 +4,11 @@ import type { Address } from '@/features/addresses/types'
 import { Button } from '@/components/ui/button'
 import { formatCurrency } from '@/lib/format'
 import { MESSAGE_RENDERING_LABELS } from '@/features/products/types'
-import { calcGiftBoxTotal, getDraftIssues, getDraftNotice, getDraftPolicy, getItemPrice } from '../giftBox'
+import { calcGiftBoxTotal, getDraftIssues, getDraftPolicy, getItemPrice } from '../giftBox'
 import { getItemRole } from '../componentRole'
 import { COMPONENT_ROLE_LABELS } from '@/features/products/types'
 import type { GiftBoxDraft } from '../types'
+import { FitMeter } from './FitMeter'
 import { PolicyNotes } from './PolicyNotes'
 
 interface ReviewStepProps {
@@ -42,11 +43,11 @@ export function ReviewStep({
 }: ReviewStepProps) {
   const issues = [...getDraftIssues(draft), ...(submitError ? [submitError] : [])]
   const total = calcGiftBoxTotal(draft)
-  const notice = getDraftNotice(draft)
 
   return (
     <div className="flex flex-col gap-5">
       <p className="text-muted-foreground">Kiểm tra lại hộp quà và địa chỉ nhận hàng trước khi đặt mua.</p>
+      <FitMeter />
 
       <dl className="flex flex-col gap-3 rounded-card border border-border bg-surface p-5 text-sm">
         {draft.box && <Line name={draft.box.productName} detail={COMPONENT_ROLE_LABELS.BOX} amount={draft.box.price} />}
@@ -88,12 +89,6 @@ export function ReviewStep({
         )
       ) : (
         <p className="rounded-2xl bg-accent-soft p-3 text-sm">Đăng nhập để chọn địa chỉ và đặt mua hộp quà.</p>
-      )}
-
-      {notice && (
-        <p role="status" className={notice.tone === 'warning' ? 'rounded-2xl bg-accent-soft p-3 text-sm text-accent-foreground' : 'rounded-2xl bg-lilac-soft p-3 text-sm'}>
-          {notice.text}
-        </p>
       )}
 
       {issues.length > 0 && (

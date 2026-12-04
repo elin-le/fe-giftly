@@ -3,10 +3,10 @@
 > Tự động sinh bởi `scripts/snapshot.sh`. **Không sửa tay** — chạy lại `npm run snapshot` khi cần.
 > Nguyên tắc làm việc: xem `AGENTS.md`.
 
-- Thời điểm tạo: 2026-11-30 17:33:52 +0700
+- Thời điểm tạo: 2026-12-04 14:05:52 +0700
 - Git branch: `main`
-- Commit gần nhất: `e685619 update: custome view, home view`
-- File đang thay đổi chưa commit: 46
+- Commit gần nhất: `479f29d fix: admin order can not show product image`
+- File đang thay đổi chưa commit: 51
 
 ## Stack & phiên bản
 
@@ -154,6 +154,7 @@ src
       PageTransition.tsx
       StoreHeader.test.tsx
       StoreHeader.tsx
+      StoreLayout.test.tsx
       StoreLayout.tsx
       ThemeToggle.test.tsx
       ThemeToggle.tsx
@@ -220,7 +221,9 @@ src
         GiftBoxVariantRow.tsx
         RejectDialog.tsx
         RequestDetail.tsx
+        SearchSelect.tsx
         giftBoxRequestFormRules.ts
+        productMedia.tsx
         requestRules.test.ts
         requestRules.ts
       hooks
@@ -242,6 +245,7 @@ src
         customerRules.ts
         types.ts
       orders
+        AdminOrdersPage.test.tsx
         AdminOrdersPage.tsx
         OrderDetailDialog.test.tsx
         OrderDetailDialog.tsx
@@ -339,6 +343,7 @@ src
         CheckoutPage.test.tsx
         CheckoutPage.tsx
     gift-builder
+      GiftBuilderActionsContext.tsx
       api
         giftBoxApi.ts
       builderSteps.test.ts
@@ -364,6 +369,7 @@ src
         CustomBoxDraftLink.tsx
         DecorStep.test.tsx
         DecorStep.tsx
+        DraftOverview.test.tsx
         DraftOverview.tsx
         EditBanner.tsx
         FitMeter.test.tsx
@@ -418,12 +424,18 @@ src
         reviewsApi.ts
       components
         OrderCard.tsx
+        OrderFilters.tsx
         OrderItemList.tsx
         OrderStatusBadge.tsx
         PaymentList.tsx
         ReviewDialog.test.tsx
         ReviewDialog.tsx
         ReviewImagePicker.tsx
+      hooks
+        useMyOrders.test.ts
+        useMyOrders.ts
+      orderFilters.test.ts
+      orderFilters.ts
       orderRules.ts
       orderStatus.test.ts
       orderStatus.ts
@@ -547,20 +559,20 @@ L93            { path: 'orders', element: <Suspense fallback={null}><AdminOrders
 | Feature | Source | Test | Store | Có pages |
 |---|---|---|---|---|
 | `addresses` | 7 | 3 | — | không |
-| `admin` | 62 | 19 | — | không |
+| `admin` | 64 | 20 | — | không |
 | `auth` | 13 | 7 | — | có |
 | `cart` | 12 | 7 | cartStore.ts | có |
 | `checkout` | 6 | 1 | — | có |
-| `gift-builder` | 36 | 18 | giftBuilderStore.ts | có |
+| `gift-builder` | 37 | 19 | giftBuilderStore.ts | có |
 | `home` | 9 | 4 | — | không |
-| `orders` | 12 | 3 | — | có |
+| `orders` | 15 | 5 | — | có |
 | `products` | 32 | 13 | — | có |
 
 ## Thống kê
 
-- File mã nguồn (không tính test): 246
-- File test: 94
-- Số dòng mã nguồn: 14492
+- File mã nguồn (không tính test): 252
+- File test: 99
+- Số dòng mã nguồn: 16790
 
 **File nguồn chưa có test đi kèm** (logic nên có test):
 
@@ -598,11 +610,11 @@ VITE_CLOUDINARY_UPLOAD_PRESET=
 
 | File | Số dòng |
 |---|---|
-| `docs/api/api-specification.md` | 334 |
-| `docs/api/backend-integration.md` | 80 |
+| `docs/api/api-specification.md` | 349 |
+| `docs/api/backend-integration.md` | 84 |
 | `docs/architecture/database-design.md` | 108 |
 | `docs/architecture/diagrams/checkout-flow.md` | 59 |
 | `docs/architecture/system-architecture.md` | 101 |
 | `docs/development/setup-guide.md` | 69 |
-| `docs/requirements/SRS.md` | 102 |
-| `docs/requirements/use-cases.md` | 101 |
+| `docs/requirements/SRS.md` | 103 |
+| `docs/requirements/use-cases.md` | 102 |

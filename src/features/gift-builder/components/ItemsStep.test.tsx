@@ -3,9 +3,22 @@ import { makeVariant } from '@/features/products/testUtils'
 import { CATEGORIES, entryOf, makeBox, makeGift } from '../testUtils'
 import { chooseBox, setItemQuantity } from '../giftBox'
 import type { GiftBoxDraft } from '../types'
+import { GiftBuilderActionsProvider } from '../GiftBuilderActionsContext'
 import { ItemsStep } from './ItemsStep'
 
 const draft: GiftBoxDraft = { box: null, items: [] }
+const renderItemsStep = (props: Parameters<typeof ItemsStep>[0]) =>
+  render(
+    <GiftBuilderActionsProvider value={{
+      removeItem: vi.fn().mockResolvedValue(undefined),
+      removingVariantId: null,
+      capacityEstimate: null,
+      capacityEstimateStatus: 'unavailable',
+      clearAfterPurchase: vi.fn().mockResolvedValue(undefined),
+    }}>
+      <ItemsStep {...props} />
+    </GiftBuilderActionsProvider>,
+  )
 
 describe('ItemsStep', () => {
   it('phân trang danh sách món quà và vẫn hiện ảnh minh họa ở trang sau', () => {
@@ -25,7 +38,7 @@ describe('ItemsStep', () => {
         }],
       }))
     })
-    render(<ItemsStep items={items} categories={CATEGORIES} draft={draft} onQuantityChange={vi.fn()} />)
+    renderItemsStep({ items, categories: CATEGORIES, draft, onQuantityChange: vi.fn() })
 
     expect(screen.getByText('Món 1')).toBeInTheDocument()
     expect(screen.queryByText('Món 13')).not.toBeInTheDocument()
@@ -49,7 +62,7 @@ describe('ItemsStep', () => {
       categoryId: CATEGORIES[0]!.id,
       variants: [makeVariant({ id: 'candle-v', productId: 'candle' })],
     }))
-    render(<ItemsStep items={[tea, candle]} categories={CATEGORIES} draft={draft} onQuantityChange={vi.fn()} />)
+    renderItemsStep({ items: [tea, candle], categories: CATEGORIES, draft, onQuantityChange: vi.fn() })
 
     fireEvent.change(screen.getByRole('searchbox', { name: 'Tìm trong danh sách custom' }), { target: { value: 'nen' } })
     expect(screen.getByText('Nến thơm')).toBeInTheDocument()
@@ -65,7 +78,7 @@ describe('ItemsStep', () => {
     const gift = entryOf(makeGift())
     const selectedBoxDraft = chooseBox(draft, entryOf(makeBox()))
     const onQuantityChange = vi.fn()
-    render(<ItemsStep items={[gift]} categories={CATEGORIES} draft={selectedBoxDraft} onQuantityChange={onQuantityChange} />)
+    renderItemsStep({ items: [gift], categories: CATEGORIES, draft: selectedBoxDraft, onQuantityChange })
 
     const increaseButton = screen.getByRole('button', { name: 'Tăng Trà thảo mộc' })
     expect(increaseButton).toBeEnabled()
@@ -74,7 +87,7 @@ describe('ItemsStep', () => {
     expect(onQuantityChange).toHaveBeenCalledWith(gift, 1)
   })
 
-  it('vô hiệu hóa nút tăng và giải thích khi số lượng tiếp theo vượt sức chứa hộp', () => {
+  it('allows a quantity that raises the volume estimate above the box volume when each item fits', () => {
     const bulkyGift = entryOf(makeGift({
       name: 'Món cồng kềnh',
       variants: [makeVariant({
@@ -88,14 +101,13 @@ describe('ItemsStep', () => {
     const draftWithGift = setItemQuantity(chooseBox(draft, selectedBox), bulkyGift, 1)
     const onQuantityChange = vi.fn()
 
-    render(<ItemsStep items={[bulkyGift]} categories={CATEGORIES} draft={draftWithGift} onQuantityChange={onQuantityChange} />)
+    renderItemsStep({ items: [bulkyGift], categories: CATEGORIES, draft: draftWithGift, onQuantityChange })
 
     const increaseButton = screen.getByRole('button', { name: 'Tăng Món cồng kềnh' })
-    expect(increaseButton).toBeDisabled()
-    expect(screen.getByText('Không thể tăng thêm vì món này sẽ vượt giới hạn sức chứa của hộp.')).toBeInTheDocument()
+    expect(increaseButton).toBeEnabled()
 
     fireEvent.click(increaseButton)
-    expect(onQuantityChange).not.toHaveBeenCalled()
+    expect(onQuantityChange).toHaveBeenCalledWith(bulkyGift, 2)
   })
 
   it('giải thích khi ngay cả một món cũng không vừa hộp đã chọn', () => {
@@ -110,7 +122,7 @@ describe('ItemsStep', () => {
     }))
     const selectedBoxDraft = chooseBox(draft, entryOf(makeBox()))
 
-    render(<ItemsStep items={[oversizedGift]} categories={CATEGORIES} draft={selectedBoxDraft} onQuantityChange={vi.fn()} />)
+    renderItemsStep({ items: [oversizedGift], categories: CATEGORIES, draft: selectedBoxDraft, onQuantityChange: vi.fn() })
 
     expect(screen.getByRole('button', { name: 'Tăng Món quá khổ' })).toBeDisabled()
     expect(screen.getByText('Món này vượt sức chứa cho phép của hộp đã chọn.')).toBeInTheDocument()

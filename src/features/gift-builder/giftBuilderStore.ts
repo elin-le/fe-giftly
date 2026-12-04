@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import type { MessageRenderingMethod } from '@/features/products/types'
 import type { VariantEntry } from './catalog'
-import { addItem, chooseBox, EMPTY_DRAFT, setCardMessage, setItemQuantity, toggleItem } from './giftBox'
+import { addItem, chooseBox, EMPTY_DRAFT, removeDraftItem, setCardMessage, setItemQuantity, toggleItem } from './giftBox'
 import type { GiftBoxDraft } from './types'
 
 interface GiftBuilderState {
@@ -12,6 +12,7 @@ interface GiftBuilderState {
   chooseBox: (entry: VariantEntry) => void
   addItem: (entry: VariantEntry) => void
   setItemQuantity: (entry: VariantEntry, quantity: number) => void
+  removeItem: (variantId: string) => void
   toggleItem: (entry: VariantEntry) => void
   setCardMessage: (variantId: string, patch: { messageText?: string; messageRenderingMethod?: MessageRenderingMethod }) => void
   reset: () => void
@@ -25,6 +26,7 @@ export const useGiftBuilderStore = create<GiftBuilderState>()((set) => ({
   chooseBox: (entry) => set(({ draft }) => ({ draft: chooseBox(draft, entry) })),
   addItem: (entry) => set(({ draft }) => ({ draft: addItem(draft, entry) })),
   setItemQuantity: (entry, quantity) => set(({ draft }) => ({ draft: setItemQuantity(draft, entry, quantity) })),
+  removeItem: (variantId) => set(({ draft }) => ({ draft: removeDraftItem(draft, variantId) })),
   toggleItem: (entry) => set(({ draft }) => ({ draft: toggleItem(draft, entry) })),
   setCardMessage: (variantId, patch) => set(({ draft }) => ({ draft: setCardMessage(draft, variantId, patch) })),
   reset: () => set({ draft: EMPTY_DRAFT, editingId: null }),

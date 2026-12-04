@@ -101,3 +101,9 @@ export const saveGiftBoxId = (userId: string, id: string): void =>
 
 export const clearSavedGiftBoxId = (userId: string): void =>
   localStorage.removeItem(configIdStorageKey(userId))
+
+export function clearGiftBoxPersistence(userId: string | null): void {
+  if (userId) clearSavedGiftBoxId(userId)
+  localStorage.removeItem(draftStorageKey(userId))
+  if (userId) localStorage.removeItem(draftStorageKey(null))
+}

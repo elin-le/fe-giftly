@@ -4,9 +4,9 @@ import { useAuthStore } from '@/stores/authStore'
 import { mapCart, type BeCart } from '../cartMapper'
 import { indexVariants, loadCatalog } from '../catalogIndex'
 import { mapGiftBox, toBeGiftBoxBody, type BeGiftBox } from '../giftBoxMapper'
-import { fetchAllCursor, fetchAllPages, type Ctx } from '../http'
+import { fetchAllPages, type Ctx } from '../http'
 import { mapAdminGiftBoxRequest, type BeAdminGiftBoxRequest } from '../adminGiftBoxRequestMapper'
-import type { Order, PaymentMethod } from '@/features/orders/types'
+import type { CustomerOrdersQuery, CustomerOrdersPage, Order, PaymentMethod } from '@/features/orders/types'
 import { mapAddress, mapOrder, type BeAddress, type BeOrder } from '../orderMapper'
 import { mapPayment, type BePayment } from '../paymentMapper'
 import { notSupported } from '../unsupported'
@@ -35,9 +35,28 @@ const withPayments = (ctx: Ctx) => async (order: Order): Promise<Order> => {
   return { ...order, payments: payments.map(mapPayment) }
 }
 
-async function myOrders(ctx: Ctx): Promise<Order[]> {
-  const orders = (await fetchAllCursor<BeOrder>(ctx, '/orders', 'orders')).map((order) => mapOrder(order, owner()))
-  return Promise.all(orders.map(withPayments(ctx)))
+async function myOrders(ctx: Ctx): Promise<CustomerOrdersPage> {
+  const queryKeys: Array<keyof CustomerOrdersQuery> = [
+    'cursor',
+    'pageSize',
+    'keyword',
+    'date',
+    'fromDate',
+    'toDate',
+    'amount',
+    'minAmount',
+    'maxAmount',
+  ]
+  const params = Object.fromEntries(
+    queryKeys.flatMap((key) => ctx.params[key] === undefined ? [] : [[key, ctx.params[key]]]),
+  )
+  const page = await ctx.call<Omit<CustomerOrdersPage, 'orders'> & { orders: BeOrder[] }>({
+    method: 'get',
+    url: '/orders',
+    params,
+  })
+  const orders = await Promise.all(page.orders.map((order) => withPayments(ctx)(mapOrder(order, owner()))))
+  return { ...page, orders }
 }
 
 /** BE tạo đơn bằng `addressId`, rồi thanh toán là một lời gọi riêng (`POST /payments`). */
@@ -176,6 +195,25 @@ export const commerceRoutes: Route[] = [
         data: toBeGiftBoxBody(ctx.body as GiftBoxPayload, indexVariants(products)),
       })
       return mapGiftBox(raw, indexVariants(products))
+    },
+  },
+  {
+    method: 'delete',
+    pattern: /^\/gift-boxes\/([^/]+)\/items\/([^/]+)$/,
+    handler: async (ctx, match) => {
+      const [raw, products] = await Promise.all([
+        ctx.call<BeGiftBox>({ method: 'delete', url: `/gift-boxes/${match[1]}/items/${match[2]}` }),
+        loadCatalog(ctx),
+      ])
+      return mapGiftBox(raw, indexVariants(products))
+    },
+  },
+  {
+    method: 'delete',
+    pattern: /^\/gift-boxes\/([^/]+)\/components\/([^/]+)$/,
+    handler: async (ctx, match) => {
+      await ctx.call({ method: 'delete', url: `/gift-boxes/${match[1]}/components/${match[2]}` })
+      return undefined
     },
   },
   {
