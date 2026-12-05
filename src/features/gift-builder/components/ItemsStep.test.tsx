@@ -127,4 +127,43 @@ describe('ItemsStep', () => {
     expect(screen.getByRole('button', { name: 'Tăng Món quá khổ' })).toBeDisabled()
     expect(screen.getByText('Món này vượt sức chứa cho phép của hộp đã chọn.')).toBeInTheDocument()
   })
+
+  it('lists items that fit the selected box before oversized items without hiding them', () => {
+    const oversizedGift = entryOf(makeGift({
+      id: 'oversized',
+      name: 'Món quá khổ',
+      variants: [makeVariant({
+        id: 'oversized-variant',
+        productId: 'oversized',
+        dimensions: { length: 30, width: 30, height: 30, unit: 'CM' },
+      })],
+    }))
+    const fittingGifts = Array.from({ length: 12 }, (_, index) => {
+      const id = `fitting-${index}`
+      return entryOf(makeGift({
+        id,
+        name: `Món vừa hộp ${index + 1}`,
+        variants: [makeVariant({
+          id: `${id}-variant`,
+          productId: id,
+          dimensions: { length: 8, width: 8, height: 8, unit: 'CM' },
+        })],
+      }))
+    })
+
+    renderItemsStep({
+      items: [oversizedGift, ...fittingGifts],
+      categories: CATEGORIES,
+      draft: chooseBox(draft, entryOf(makeBox())),
+      onQuantityChange: vi.fn(),
+    })
+
+    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(12)
+    expect(screen.queryByRole('heading', { name: 'Món quá khổ' })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Trang sau' }))
+
+    expect(screen.getByRole('heading', { name: 'Món quá khổ' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Tăng Món quá khổ' })).toBeDisabled()
+  })
 })
