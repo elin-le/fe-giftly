@@ -3,23 +3,21 @@ import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Chip from '@mui/material/Chip'
+import IconButton from '@mui/material/IconButton'
 import Stack from '@mui/material/Stack'
 import Tab from '@mui/material/Tab'
 import Tabs from '@mui/material/Tabs'
+import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import { alpha } from '@mui/material/styles'
-import IconButton from '@mui/material/IconButton'
-import Tooltip from '@mui/material/Tooltip'
 import { DataGrid, type GridColDef, type GridSortModel } from '@mui/x-data-grid'
 import { viVN } from '@mui/x-data-grid/locales'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { toApiError } from '@/api/errors'
 import { ordersApi } from '@/features/orders/api/ordersApi'
 import { getNextStatuses } from '@/features/orders/orderStatus'
-import { orderStatusColor } from '@/features/admin/orders/orderStatusColor'
 import {
   ORDER_STATUS_LABELS,
-  PAYMENT_METHOD_LABELS,
   PAYMENT_STAGE_LABELS,
   PAYMENT_STATUS_LABELS,
   type Order,
@@ -29,7 +27,9 @@ import { formatCurrency, formatDateTime } from '@/lib/format'
 import { useAsync } from '@/lib/useAsync'
 import { useNotice } from '../hooks/useNotice'
 import { ORDER_REOPEN_KEY, OrderDetailDialog } from './OrderDetailDialog'
+import { OrderStatusBadge } from './OrderStatusBadge'
 import { OrderStatusDialog } from './OrderStatusDialog'
+import { OrderProductThumb, resolveLine, useProductLookup, type ProductLookup } from './orderProducts'
 
 /* ---------- nhóm & độ ưu tiên ---------- */
 
@@ -73,7 +73,7 @@ function waitingLabel(iso: string): string {
   return `${Math.floor(minutes / 1440)} ngày`
 }
 
-/** Rút gọn mã đơn dài: "ORD-20261202-0042" -> "ORD-…-0042" kiểu giữ đầu và đuôi. */
+/** Rút gọn mã đơn dài: giữ 4 ký tự đầu và 6 ký tự cuối. */
 function shortOrderNumber(orderNumber: string): string {
   return orderNumber.length > 12 ? `${orderNumber.slice(0, 4)}…${orderNumber.slice(-6)}` : orderNumber
 }
@@ -93,10 +93,24 @@ const DEFAULT_SORT: GridSortModel = [{ field: 'priority', sort: 'asc' }]
 
 const STATUS_OPTIONS = Object.entries(ORDER_STATUS_LABELS).map(([value, label]) => ({ value, label: String(label) }))
 
+/** Ảnh + tên món chính của đơn (hộp tuỳ chỉnh thì lấy món đầu tiên bên trong). */
+function mainProduct(order: Order, lookup: ProductLookup) {
+  const item = order.items[0]
+  if (!item) return null
+  const own = resolveLine(lookup, item)
+  const first = item.components[0]
+  if (!own.image && !own.productId && first) {
+    // Hộp tuỳ chỉnh không có trang sản phẩm riêng: dùng ảnh món đầu tiên, không gắn link.
+    return { ...resolveLine(lookup, first), href: null, name: item.itemNameSnapshot, item }
+  }
+  return { ...own, name: item.itemNameSnapshot, item }
+}
+
 /* ---------- trang ---------- */
 
 export function AdminOrdersPage() {
   const orders = useAsync(() => ordersApi.list(), [])
+  const lookup = useProductLookup()
   const notice = useNotice()
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null)
   const [statusOrder, setStatusOrder] = useState<Order | null>(null)
@@ -167,21 +181,37 @@ export function AdminOrdersPage() {
       {
         field: 'orderNumber',
         headerName: 'Đơn hàng',
-        width: 120,
+        width: 270,
         filterable: false,
-        renderCell: ({ row }) => (
-          <Box sx={{ lineHeight: 1.35, minWidth: 0 }}>
-            <Typography variant="body2" sx={{ fontWeight: 800 }} noWrap title={row.orderNumber}>
-              {shortOrderNumber(row.orderNumber)}
-            </Typography>
-            <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
-              {row.items.length} sản phẩm
-            </Typography>
-            {row.items.some((item) => item.giftBoxConfigId) && (
-              <Chip label="Hộp quà" size="small" color="secondary" variant="outlined" sx={{ height: 18, fontSize: 10, mt: 0.25 }} />
-            )}
-          </Box>
-        ),
+        renderCell: ({ row }) => {
+          const main = mainProduct(row, lookup)
+          const isGiftBox = row.items.some((item) => item.giftBoxConfigId)
+          const extra = row.items.length - 1
+          return (
+            <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', minWidth: 0, width: '100%' }}>
+              <OrderProductThumb
+                src={main?.image ?? null}
+                alt={main?.name ?? row.orderNumber}
+                size={52}
+                href={main?.href ?? null}
+                productId={main?.productId ?? null}
+                variantId={main?.variantId ?? null}
+              />
+              <Box sx={{ lineHeight: 1.35, minWidth: 0 }}>
+                <Typography variant="body2" sx={{ fontWeight: 800 }} noWrap title={row.orderNumber}>
+                  {shortOrderNumber(row.orderNumber)}
+                </Typography>
+                <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }} title={main?.name}>
+                  {main?.name ?? '—'}
+                  {extra > 0 ? ` +${extra} món` : ''}
+                </Typography>
+                {isGiftBox && (
+                  <Chip label="Hộp quà tuỳ chỉnh" size="small" color="secondary" variant="outlined" sx={{ height: 18, fontSize: 10 }} />
+                )}
+              </Box>
+            </Stack>
+          )
+        },
       },
       {
         field: 'customer',
@@ -210,7 +240,7 @@ export function AdminOrdersPage() {
           <Box sx={{ lineHeight: 1.35 }}>
             <Typography variant="body2">{formatDateTime(row.orderedAt)}</Typography>
             {row.status === 'PENDING_CONFIRMATION' && (
-              <Typography variant="caption" sx={{ fontWeight: 700, color: 'warning.dark' }}>
+              <Typography variant="caption" sx={{ fontWeight: 700, color: 'warning.main' }}>
                 Chờ {waitingLabel(row.orderedAt)}
               </Typography>
             )}
@@ -221,56 +251,32 @@ export function AdminOrdersPage() {
         field: 'totalAmount',
         headerName: 'Tổng tiền',
         type: 'number',
-        width: 130,
-        renderCell: ({ row }) => (
-          <Typography variant="body2" sx={{ fontWeight: 800 }}>{formatCurrency(row.totalAmount)}</Typography>
-        ),
-      },
-      {
-        field: 'payment',
-        headerName: 'Thanh toán',
-        flex: 0.8,
-        minWidth: 160,
-        filterable: false,
-        sortable: false,
-        valueGetter: (_value, row) => row.payments.map((payment) => PAYMENT_STATUS_LABELS[payment.paymentStatus]).join(', '),
-        renderCell: ({ row }) =>
-          row.payments.length === 0 ? (
-            <Typography variant="caption" color="text.secondary">Chưa có thanh toán</Typography>
-          ) : (
-            <Box sx={{ lineHeight: 1.35, minWidth: 0 }}>
-              {row.payments.slice(0, 2).map((payment) => (
-                <Typography key={payment.id} variant="caption" noWrap sx={{ display: 'block' }}>
-                  <b>{PAYMENT_STAGE_LABELS[payment.paymentStage]}:</b> {PAYMENT_STATUS_LABELS[payment.paymentStatus]}
-                  {' · '}
-                  {PAYMENT_METHOD_LABELS[payment.paymentMethod]}
-                </Typography>
-              ))}
-              {row.payments.length > 2 && (
-                <Typography variant="caption" color="text.secondary">+{row.payments.length - 2} lần thanh toán khác</Typography>
-              )}
+        width: 160,
+        renderCell: ({ row }) => {
+          const last = row.payments[row.payments.length - 1]
+          return (
+            <Box sx={{ lineHeight: 1.35, textAlign: 'right', minWidth: 0 }}>
+              <Typography variant="body2" sx={{ fontWeight: 800 }}>{formatCurrency(row.totalAmount)}</Typography>
+              <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
+                {last ? `${PAYMENT_STAGE_LABELS[last.paymentStage]}: ${PAYMENT_STATUS_LABELS[last.paymentStatus]}` : 'Chưa thanh toán'}
+              </Typography>
             </Box>
-          ),
+          )
+        },
       },
       {
         field: 'status',
         headerName: 'Trạng thái',
         type: 'singleSelect',
         valueOptions: STATUS_OPTIONS,
-        width: 240,
+        width: 270,
         sortable: false,
         renderCell: ({ row }) => {
           const canUpdate = getNextStatuses(row.status).length > 0
           const isPending = row.status === 'PENDING_CONFIRMATION'
           return (
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-              <Chip
-                size="small"
-                label={ORDER_STATUS_LABELS[row.status]}
-                color={orderStatusColor(row.status)}
-                variant="filled"
-                sx={{ fontWeight: 700 }}
-              />
+              <OrderStatusBadge status={row.status} />
               {canUpdate && (
                 <Button
                   size="small"
@@ -306,7 +312,7 @@ export function AdminOrdersPage() {
         ),
       },
     ],
-    [updatingId],
+    [updatingId, lookup],
   )
 
   const pendingCount = counts[0]
@@ -387,7 +393,7 @@ export function AdminOrdersPage() {
           columns={columns}
           loading={orders.isLoading}
           autoHeight
-          rowHeight={72}
+          rowHeight={80}
           columnHeaderHeight={48}
           disableRowSelectionOnClick
           disableColumnSelector
@@ -403,9 +409,10 @@ export function AdminOrdersPage() {
           localeText={viVN.components.MuiDataGrid.defaultProps.localeText}
           sx={(theme) => {
             // Cả hàng được tô nền theo nhóm trạng thái; không dùng đường kẻ dọc.
+            const isDark = theme.palette.mode === 'dark'
             const tone = (color: string, background: number) => ({
-              bgcolor: alpha(color, background),
-              '&:hover': { bgcolor: alpha(color, background + 0.08) },
+              bgcolor: alpha(color, isDark ? background + 0.06 : background),
+              '&:hover': { bgcolor: alpha(color, (isDark ? background + 0.06 : background) + 0.08) },
             })
             return {
               bgcolor: 'background.paper',
@@ -419,7 +426,8 @@ export function AdminOrdersPage() {
               '& .MuiDataGrid-row.order-row--done': tone(theme.palette.success.main, 0.1),
               '& .MuiDataGrid-row.order-row--closed': {
                 ...tone(theme.palette.text.primary, 0.05),
-                '& .MuiDataGrid-cell': { opacity: 0.6 },
+                // Làm mờ thông tin phụ, nhưng KHÔNG làm mờ trạng thái và nút xem.
+                '& .MuiDataGrid-cell:not([data-field="status"]):not([data-field="actions"])': { opacity: 0.6 },
               },
             }
           }}
@@ -428,6 +436,7 @@ export function AdminOrdersPage() {
 
       <OrderDetailDialog
         order={selectedOrder}
+        lookup={lookup}
         onClose={() => setSelectedOrder(null)}
         onChangeStatus={(order) => {
           setSelectedOrder(null)

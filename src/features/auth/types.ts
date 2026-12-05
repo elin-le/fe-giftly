@@ -20,11 +20,13 @@ export interface AuthSession {
 }
 
 export interface SignInPayload {
-  email: string
+  phone: string
   password: string
 }
 
-export interface RegisterPayload extends SignInPayload {
+export interface RegisterPayload {
   fullName: string
-  phone?: string
+  phone: string
+  password: string
+  email?: string
 }

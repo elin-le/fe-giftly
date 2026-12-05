@@ -13,7 +13,7 @@ phần dịch sang BE nằm hoàn toàn trong `src/api/be/` ("gateway"), feature
 - Snapshot thành phần đơn từ BE (`productName`, `sku`) được map sang `productNameSnapshot`, `skuSnapshot` của FE.
 - Gom phân trang con trỏ (`cursor`) và offset (`page/size`) thành mảng đầy đủ khi luồng cần toàn bộ catalog; giao diện đánh giá giữ nguyên trang để khách/admin điều hướng theo trang.
 - Map DTO → kiểu domain của FE (`mapProduct`, `mapCart`, `mapOrder`, `mapReview`, `mapGiftBox`, ...).
-- Login/register: BE chỉ trả `{accessToken,email,fullName}` nên gọi thêm `GET /users/me`; vai trò lấy từ `roles` nếu BE có, nếu không thì thăm dò `GET /admin/dashboard/stats` (200 = ADMIN).
+- Login/register gửi `{phone,password}` hoặc `{fullName,phone,password,email?}`; response có access token nên gateway gọi thêm `GET /users/me` để dựng phiên. Email trong profile có thể vắng mặt; vai trò lấy từ `roles` nếu BE có, nếu không thì thăm dò `GET /admin/dashboard/stats` (200 = ADMIN).
 - Đặt hàng: `POST /orders {addressId}` rồi `POST /payments` (COD / ZALOPAY).
 - Analytics: `GET /admin/analytics` chuyển `from`/`to` sang cả `/admin/analytics/overview` và `/admin/analytics/revenue/daily`; giao diện hiển thị đúng số liệu thanh toán BE trả.
 - Yêu cầu hộp quà admin: list/chi tiết/tạo/sửa/review/xóa gọi các route `/admin/gift-box-requests`; list giữ `PageResponse` và lọc theo `status`.

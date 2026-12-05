@@ -23,20 +23,23 @@ afterEach(() => be.restore())
 
 describe('gateway: auth', () => {
   it('đăng nhập: dựng user từ /users/me, vai trò lấy từ roles của BE (ADMIN → ROLE_ADMIN)', async () => {
-    be.onPost('/auth/login').reply(() => envelope({ accessToken: 'tok', email: 'a@x.vn', fullName: 'A' }))
-    be.onGet('/users/me').reply(() => envelope({ id: 'u1', email: 'a@x.vn', fullName: 'A', phone: null, status: 'ACTIVE', roles: ['ADMIN', 'USER'] }))
-    const { data } = await client.post('/auth/login', { email: 'a@x.vn', password: 'x' })
-    expect(data).toMatchObject({ accessToken: 'tok', user: { id: 'u1', roles: ['ROLE_ADMIN', 'ROLE_USER'] } })
+    be.onPost('/auth/login').reply(() => envelope({ accessToken: 'tok' }))
+    be.onGet('/users/me').reply(() => envelope({ id: 'u1', fullName: 'A', phone: '0901234567', status: 'ACTIVE', roles: ['ADMIN', 'USER'] }))
+    const { data } = await client.post('/auth/login', { phone: '0901234567', password: 'x' })
+    expect(data).toMatchObject({ accessToken: 'tok', user: { id: 'u1', email: '', phone: '0901234567', roles: ['ROLE_ADMIN', 'ROLE_USER'] } })
+    expect(JSON.parse(be.history.post[0]?.data as string)).toEqual({ phone: '0901234567', password: 'x' })
     expect(be.history.get.find((r) => r.url === '/users/me')?.headers?.Authorization).toBe('Bearer tok')
     expect(be.history.get.some((r) => r.url === '/admin/dashboard/stats')).toBe(false)
   })
 
   it('khách thường: roles ["USER"] → chỉ ROLE_USER; thiếu roles cũng coi là khách', async () => {
-    be.onPost('/auth/register').reply(() => envelope({ accessToken: 'tok', email: 'b@x.vn', fullName: 'B' }))
-    be.onGet('/users/me').replyOnce(() => envelope({ id: 'u2', email: 'b@x.vn', fullName: 'B', status: 'ACTIVE', roles: ['USER'] }))
-    be.onGet('/users/me').replyOnce(() => envelope({ id: 'u2', email: 'b@x.vn', fullName: 'B', status: 'ACTIVE' }))
-    expect((await client.post('/auth/register', { email: 'b@x.vn', password: 'x', fullName: 'B' })).data.user.roles).toEqual(['ROLE_USER'])
-    expect((await client.post('/auth/register', { email: 'b@x.vn', password: 'x', fullName: 'B' })).data.user.roles).toEqual(['ROLE_USER'])
+    be.onPost('/auth/register').reply(() => envelope({ accessToken: 'tok' }))
+    be.onGet('/users/me').replyOnce(() => envelope({ id: 'u2', fullName: 'B', phone: '0901234567', status: 'ACTIVE', roles: ['USER'] }))
+    be.onGet('/users/me').replyOnce(() => envelope({ id: 'u2', fullName: 'B', phone: '0901234567', status: 'ACTIVE' }))
+    const payload = { phone: '0901234567', password: 'x', fullName: 'B' }
+    expect((await client.post('/auth/register', payload)).data.user.roles).toEqual(['ROLE_USER'])
+    expect(JSON.parse(be.history.post[0]?.data as string)).toEqual(payload)
+    expect((await client.post('/auth/register', payload)).data.user.roles).toEqual(['ROLE_USER'])
   })
 
   it('ưu tiên roles do BE trả (ADMIN → ROLE_ADMIN)', async () => {
@@ -595,11 +598,11 @@ describe('gateway: refresh, phân trang admin, tạo sản phẩm', () => {
 
 describe('toApiError: validation của BE', () => {
   it('ghép fieldErrors thành thông điệp từng trường', async () => {
-    be.onPost('/auth/register').reply(400, { status: 400, message: 'One or more fields failed validation', fieldErrors: { email: 'Email is required' } })
+    be.onPost('/auth/register').reply(400, { status: 400, message: 'One or more fields failed validation', fieldErrors: { phone: 'Phone is required' } })
     await expect(client.post('/auth/register', {})).rejects.toMatchObject({ response: { status: 400 } })
     const { toApiError } = await import('../errors')
     const error = await client.post('/auth/register', {}).catch((e: unknown) => toApiError(e))
-    expect(error).toMatchObject({ status: 400, message: 'email: Email is required', fieldErrors: { email: 'Email is required' } })
+    expect(error).toMatchObject({ status: 400, message: 'phone: Phone is required', fieldErrors: { phone: 'Phone is required' } })
   })
 })
 

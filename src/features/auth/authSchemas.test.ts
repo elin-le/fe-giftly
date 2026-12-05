@@ -2,32 +2,37 @@ import { registerSchema, signInSchema } from './authSchemas'
 
 const validRegister = {
   fullName: 'Nguyễn An',
-  email: ' An@Example.COM ',
   phone: '0901 234 567',
   password: 'matkhau123',
   confirmPassword: 'matkhau123',
 }
 
 describe('signInSchema', () => {
-  it('chuẩn hóa email (cắt khoảng trắng, chữ thường)', () => {
-    const result = signInSchema.parse({ email: '  An@Example.com ', password: 'x' })
-    expect(result.email).toBe('an@example.com')
+  it('chuẩn hóa số điện thoại', () => {
+    const result = signInSchema.parse({ phone: ' 0901 234 567 ', password: 'x' })
+    expect(result.phone).toBe('0901234567')
   })
 
-  it('từ chối email sai định dạng hoặc mật khẩu rỗng', () => {
-    expect(signInSchema.safeParse({ email: 'abc', password: 'x' }).success).toBe(false)
-    expect(signInSchema.safeParse({ email: 'a@b.co', password: '' }).success).toBe(false)
+  it('từ chối số điện thoại sai định dạng hoặc mật khẩu rỗng', () => {
+    expect(signInSchema.safeParse({ phone: 'abc', password: 'x' }).success).toBe(false)
+    expect(signInSchema.safeParse({ phone: '0901234567', password: '' }).success).toBe(false)
   })
 })
 
 describe('registerSchema', () => {
-  it('chấp nhận dữ liệu hợp lệ và chuẩn hóa email, số điện thoại', () => {
+  it('chấp nhận đăng ký bằng số điện thoại mà không cần email', () => {
     const result = registerSchema.parse(validRegister)
-    expect(result).toMatchObject({ email: 'an@example.com', phone: '0901234567' })
+    expect(result).toMatchObject({ phone: '0901234567' })
   })
 
-  it('cho phép bỏ trống số điện thoại', () => {
-    expect(registerSchema.safeParse({ ...validRegister, phone: '' }).success).toBe(true)
+  it('chấp nhận email tùy chọn nhưng vẫn kiểm tra định dạng khi có nhập', () => {
+    expect(registerSchema.safeParse({ ...validRegister, email: '' }).success).toBe(true)
+    expect(registerSchema.safeParse({ ...validRegister, email: 'not-an-email' }).success).toBe(false)
+  })
+
+  it('yêu cầu số điện thoại hợp lệ', () => {
+    expect(registerSchema.safeParse({ ...validRegister, phone: '' }).success).toBe(false)
+    expect(registerSchema.safeParse({ ...validRegister, phone: '123' }).success).toBe(false)
   })
 
   it.each([
@@ -47,6 +52,5 @@ describe('registerSchema', () => {
 
   it('từ chối họ tên toàn khoảng trắng và số điện thoại sai', () => {
     expect(registerSchema.safeParse({ ...validRegister, fullName: '   ' }).success).toBe(false)
-    expect(registerSchema.safeParse({ ...validRegister, phone: '123' }).success).toBe(false)
   })
 })

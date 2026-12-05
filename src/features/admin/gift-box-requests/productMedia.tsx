@@ -26,8 +26,8 @@ export const IMAGE_KEYS = [
 ]
 export const PRODUCT_ID_KEYS = ['productId', 'productIdSnapshot']
 
-/** Route trang chi tiết sản phẩm của admin. Sửa ở đây nếu route thật khác. */
-export const productDetailHref = (productId: string) => `/admin/products/${productId}`
+/** Storefront route dùng để xem chi tiết sản phẩm từ các trang admin. */
+export const productDetailHref = (productId: string) => `/products/${productId}`
 
 export const getImage = (source: object | null | undefined): string | null => pickString(source, IMAGE_KEYS)
 

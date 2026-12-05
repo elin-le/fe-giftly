@@ -50,6 +50,17 @@ describe('UserMenu', () => {
     expect(screen.getByRole('menuitem', { name: /Đơn hàng của tôi/ })).toBeInTheDocument()
   })
 
+  it('hiện số điện thoại khi tài khoản không có email', async () => {
+    useAuthStore.getState().setSession({
+      accessToken: 't',
+      user: { id: 'u1', email: '', fullName: 'Minh Anh', phone: '0901234567', status: 'ACTIVE', roles: ['ROLE_USER'] },
+    })
+    renderMenu()
+    await userEvent.click(screen.getByRole('button', { name: 'Tài khoản của tôi' }))
+
+    expect(await screen.findByText('0901234567')).toBeInTheDocument()
+  })
+
   it('chỉ quản trị viên mới thấy mục Trang quản trị', async () => {
     signInAs(['ROLE_USER'])
     const first = renderMenu()

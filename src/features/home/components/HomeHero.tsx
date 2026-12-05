@@ -2,6 +2,7 @@ import { ArrowRight } from 'lucide-react'
 import { motion } from 'motion/react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
+import { selectIsAuthenticated, useAuthStore } from '@/stores/authStore'
 import { ThemedBackdrop } from './ThemedBackdrop'
 
 const EASE = [0.22, 1, 0.36, 1] as const
@@ -11,6 +12,8 @@ const HEADLINE: Array<{ word: string; highlight?: boolean }> = [
 ]
 
 export function HomeHero() {
+  const isAuthenticated = useAuthStore(selectIsAuthenticated)
+
   return (
     <section className="relative isolate flex min-h-[28rem] items-center overflow-hidden rounded-[2.5rem] border border-border bg-surface px-6 py-14 text-foreground shadow-pop md:min-h-[36rem] md:px-14 md:py-20">
       <ThemedBackdrop position="70% center" />
@@ -71,7 +74,12 @@ export function HomeHero() {
           </motion.div>
           <motion.div whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }}>
             <Button asChild variant="outline" size="lg" className="bg-surface/70 backdrop-blur">
-              <Link to="/builder">Tự thiết kế hộp quà</Link>
+              <Link
+                to={isAuthenticated ? '/builder' : '/signin'}
+                state={!isAuthenticated ? { from: '/builder', reason: 'Đăng nhập để tự thiết kế hộp quà.' } : undefined}
+              >
+                {isAuthenticated ? 'Tự thiết kế hộp quà' : 'Đăng nhập để tự thiết kế'}
+              </Link>
             </Button>
           </motion.div>
         </motion.div>
