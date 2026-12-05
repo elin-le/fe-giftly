@@ -48,7 +48,7 @@ Cột **FE** thể hiện trạng thái phía frontend hiện tại (dùng mock 
 | ID | Yêu cầu | Ưu tiên | FE |
 |---|---|---|---|
 | FR-10 | Chọn hộp chứa (biến thể của `READY_MADE_GIFT_BOX`, xem kích thước lòng hộp và tải trọng) | Cao | ✅ |
-| FR-11 | Người dùng đã đăng nhập chọn món đưa vào hộp (sản phẩm `REGULAR` đủ điều kiện; tìm theo tên/SKU, lọc theo danh mục; kiểm tra tồn kho, số món, khối lượng và kích thước từng món; hiển thị ước tính độ đầy do BE trả, ghi rõ không mô phỏng cách xếp; khi vượt 100% cung cấp liên hệ Zalo để tư vấn; không tự tính bù khi thiếu dữ liệu) | Cao | ✅ |
+| FR-11 | Người dùng đã đăng nhập chọn món đưa vào hộp (sản phẩm `REGULAR` đủ điều kiện; tìm theo tên/SKU, lọc theo danh mục; ưu tiên hiển thị món có thể thêm, xếp món vượt giới hạn kích thước/tải trọng xuống cuối nhưng vẫn cho xem; kiểm tra tồn kho, số món; hiển thị ước tính độ đầy do BE trả, ghi rõ không mô phỏng cách xếp; khi vượt 100% cung cấp liên hệ Zalo để tư vấn; không tự tính bù khi thiếu dữ liệu) | Cao | ✅ |
 | FR-11a | Từ trang chi tiết, người dùng đã đăng nhập có thể gom món/hộp đủ điều kiện vào bản nháp custom mà không rời trang; xem tóm tắt có ảnh. Liên kết “Hộp đang gom” nằm ở header và mở màn xem lại nội dung bản nháp trước khi tiếp tục chọn hộp hoặc thiết kế. Món đã gom được giữ khi chọn hộp; nếu hộp đã chọn thì mở bước chọn món | Trung bình | ✅ |
 | FR-12 | Chọn phụ kiện đóng gói (miễn phí) và thiệp (tuỳ chọn); mỗi thiệp có lời chúc và cách thể hiện viết tay/in | Cao | ✅ |
 | FR-13 | Xem tổng giá và cấu hình hộp quà trước khi đặt | Cao | ✅ |
