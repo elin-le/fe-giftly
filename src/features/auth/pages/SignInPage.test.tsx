@@ -33,8 +33,8 @@ const renderPage = (state?: unknown) =>
     </MemoryRouter>,
   )
 
-async function fillAndSubmit(user: ReturnType<typeof userEvent.setup>, email = 'user@giftly.vn', password = 'User@123') {
-  await user.type(screen.getByLabelText('Email'), email)
+async function fillAndSubmit(user: ReturnType<typeof userEvent.setup>, phone = '0901234567', password = 'User@123') {
+  await user.type(screen.getByLabelText('Số điện thoại'), phone)
   await user.type(screen.getByLabelText('Mật khẩu'), password)
   await user.click(screen.getByRole('button', { name: 'Đăng nhập' }))
 }
@@ -50,7 +50,7 @@ describe('SignInPage', () => {
     renderPage()
     await user.click(screen.getByRole('button', { name: 'Đăng nhập' }))
 
-    expect(await screen.findByText('Email không hợp lệ')).toBeInTheDocument()
+    expect(await screen.findByText('Số điện thoại không hợp lệ')).toBeInTheDocument()
     expect(screen.getByText('Vui lòng nhập mật khẩu')).toBeInTheDocument()
     expect(signIn).not.toHaveBeenCalled()
   })
@@ -62,7 +62,7 @@ describe('SignInPage', () => {
     await fillAndSubmit(user)
 
     expect(await screen.findByText('Trang giỏ hàng')).toBeInTheDocument()
-    expect(signIn).toHaveBeenCalledWith({ email: 'user@giftly.vn', password: 'User@123' })
+    expect(signIn).toHaveBeenCalledWith({ phone: '0901234567', password: 'User@123' })
     expect(useAuthStore.getState().accessToken).toBe('tok')
   })
 
@@ -76,7 +76,7 @@ describe('SignInPage', () => {
     useAuthStore.getState().signOut()
     signIn.mockResolvedValue(adminSession)
     renderPage()
-    await fillAndSubmit(userEvent.setup(), 'admin@giftly.vn', 'Admin@123')
+    await fillAndSubmit(userEvent.setup(), '0907654321', 'Admin@123')
     expect(await screen.findByText('Trang quản trị')).toBeInTheDocument()
   })
 
@@ -86,12 +86,12 @@ describe('SignInPage', () => {
   })
 
   it('sai mật khẩu: hiện lỗi của server và không lưu phiên', async () => {
-    signIn.mockRejectedValue(new ApiError('Email hoặc mật khẩu không đúng', 401))
+    signIn.mockRejectedValue(new ApiError('Số điện thoại hoặc mật khẩu không đúng', 401))
     const user = userEvent.setup()
     renderPage()
-    await fillAndSubmit(user, 'user@giftly.vn', 'saimatkhau')
+    await fillAndSubmit(user, '0901234567', 'saimatkhau')
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Email hoặc mật khẩu không đúng')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Số điện thoại hoặc mật khẩu không đúng')
     expect(useAuthStore.getState().accessToken).toBeNull()
   })
 

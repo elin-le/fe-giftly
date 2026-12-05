@@ -11,11 +11,11 @@ import { selectIsAuthenticated, useAuthStore } from '@/stores/authStore'
 import { notify } from '@/lib/notify'
 import { authApi } from '../api/authApi'
 import { registerSchema, type RegisterFormValues, type RegisterValues } from '../authSchemas'
-import { AuthCard } from '../components/AuthCard'
+import { AuthSplitLayout } from '../components/AuthSplitLayout'
 import { PasswordInput } from '../components/PasswordInput'
 import { useAuthDestination } from '../hooks/useAuthDestination'
 
-const EMPTY_VALUES: RegisterFormValues = { fullName: '', email: '', phone: '', password: '', confirmPassword: '' }
+const EMPTY_VALUES: RegisterFormValues = { fullName: '', phone: '', email: '', password: '', confirmPassword: '' }
 
 export function RegisterPage() {
   const isAuthenticated = useAuthStore(selectIsAuthenticated)
@@ -32,10 +32,10 @@ export function RegisterPage() {
     defaultValues: EMPTY_VALUES,
   })
 
-  const submit = handleSubmit(async ({ fullName, email, phone, password }) => {
+  const submit = handleSubmit(async ({ fullName, phone, email, password }) => {
     setFormError(null)
     try {
-      const session = await authApi.register({ fullName, email, password, phone: phone || undefined })
+      const session = await authApi.register({ fullName, phone, password, email: email || undefined })
       setSession(session)
       notify.success(`Chào mừng ${session.user.fullName} đến với Giftly!`)
     } catch (error) {
@@ -46,7 +46,8 @@ export function RegisterPage() {
   if (isAuthenticated) return <Navigate to={destination} replace />
 
   return (
-    <AuthCard
+    <AuthSplitLayout
+      variant="register"
       title="Tạo tài khoản"
       description="Đăng ký để lưu giỏ hàng, đặt quà và theo dõi đơn hàng."
       reason={reason}
@@ -63,11 +64,11 @@ export function RegisterPage() {
         <FormField id="fullName" label="Họ và tên" required error={errors.fullName?.message}>
           <Input id="fullName" autoComplete="name" {...register('fullName')} />
         </FormField>
-        <FormField id="email" label="Email" required error={errors.email?.message}>
-          <Input id="email" type="email" autoComplete="email" inputMode="email" {...register('email')} />
+        <FormField id="phone" label="Số điện thoại" required error={errors.phone?.message}>
+          <Input id="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="0901234567" {...register('phone')} />
         </FormField>
-        <FormField id="phone" label="Số điện thoại (không bắt buộc)" error={errors.phone?.message}>
-          <Input id="phone" type="tel" inputMode="tel" autoComplete="tel" {...register('phone')} />
+        <FormField id="email" label="Email (không bắt buộc)" error={errors.email?.message}>
+          <Input id="email" type="email" autoComplete="email" inputMode="email" {...register('email')} />
         </FormField>
         <FormField id="password" label="Mật khẩu" required error={errors.password?.message}>
           <PasswordInput id="password" autoComplete="new-password" {...register('password')} />
@@ -87,6 +88,6 @@ export function RegisterPage() {
           {isSubmitting ? 'Đang tạo tài khoản…' : 'Đăng ký'}
         </Button>
       </form>
-    </AuthCard>
+    </AuthSplitLayout>
   )
 }

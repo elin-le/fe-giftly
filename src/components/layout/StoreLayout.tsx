@@ -2,17 +2,31 @@ import { AnimatePresence } from 'motion/react'
 import { useLayoutEffect } from 'react'
 import { Outlet, useLocation, useNavigationType } from 'react-router-dom'
 import { ContactLinks } from './ContactLinks'
+import { FloatingZaloButton } from './FloatingZaloButton'
 import { MobileTabBar } from './MobileTabBar'
 import { PageTransition } from './PageTransition'
 import { StoreHeader } from './StoreHeader'
 
 export function StoreLayout() {
-  const { pathname } = useLocation()
+  const { hash, pathname } = useLocation()
   const navigationType = useNavigationType()
+  const isAuthPage = pathname === '/signin' || pathname === '/register'
 
   useLayoutEffect(() => {
-    if (pathname === '/' && navigationType !== 'POP') window.scrollTo(0, 0)
-  }, [navigationType, pathname])
+    if (pathname === '/' && !hash && navigationType !== 'POP') window.scrollTo(0, 0)
+  }, [hash, navigationType, pathname])
+
+  if (isAuthPage) {
+    return (
+      <div className="min-h-dvh">
+        <AnimatePresence mode="wait">
+          <PageTransition key={pathname}>
+            <Outlet />
+          </PageTransition>
+        </AnimatePresence>
+      </div>
+    )
+  }
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -31,6 +45,7 @@ export function StoreLayout() {
         </div>
       </footer>
       <MobileTabBar />
+      <FloatingZaloButton />
     </div>
   )
 }

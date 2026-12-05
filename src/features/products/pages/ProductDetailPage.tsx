@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { useAuthGate } from '@/features/auth/hooks/useAuthGate'
+import { selectIsAuthenticated, useAuthStore } from '@/stores/authStore'
 import { useCartActions } from '@/features/cart/hooks/useCartActions'
 import { GiftBoxContents } from '@/features/gift-builder/components/GiftBoxContents'
 import { useGiftBuilderStore } from '@/features/gift-builder/giftBuilderStore'
@@ -56,6 +57,7 @@ export function ProductDetailPage() {
 
 function ProductDetail({ product }: { product: Product }) {
   const requireAuth = useAuthGate()
+  const isAuthenticated = useAuthStore(selectIsAuthenticated)
   const { addVariant } = useCartActions()
   const { backTo, backLabel } = useBackTarget()
   const customDraft = useGiftBuilderStore((state) => state.draft)
@@ -76,7 +78,7 @@ function ProductDetail({ product }: { product: Product }) {
   const canBuy = isOnSale && issues.length === 0
   const customRole: 'box' | 'item' | null =
     product.productType === 'READY_MADE_GIFT_BOX' ? 'box' : product.productType === 'REGULAR' && product.isCustomBoxEligible ? 'item' : null
-  const canStartCustom = customRole !== null && isOnSale
+  const canStartCustom = isAuthenticated && customRole !== null && isOnSale
   const addToCustomBox = useCustomBoxActions(product, variant, customRole)
 
   const policy = useMemo(() => {
@@ -136,7 +138,7 @@ function ProductDetail({ product }: { product: Product }) {
               {customRole === 'box' ? 'Chọn hộp này cho hộp custom' : 'Thêm món này vào hộp custom'}
             </Button>
           )}
-          {(customDraft.box || customDraft.items.length > 0) && <CustomBoxDraftSummary draft={customDraft} />}
+          {isAuthenticated && (customDraft.box || customDraft.items.length > 0) && <CustomBoxDraftSummary draft={customDraft} />}
         </div>
       </div>
 

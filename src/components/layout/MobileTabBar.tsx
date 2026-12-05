@@ -3,25 +3,28 @@ import { motion } from 'motion/react'
 import { NavLink } from 'react-router-dom'
 import { selectCartCount, useCartStore } from '@/features/cart/cartStore'
 import { cn } from '@/lib/cn'
+import { selectIsAuthenticated, useAuthStore } from '@/stores/authStore'
 
 const TABS = [
-  { to: '/', label: 'Trang chủ', icon: Home, end: true },
-  { to: '/products', label: 'Cửa hàng', icon: Store, end: false },
-  { to: '/builder', label: 'Tự thiết kế', icon: PackagePlus, end: false },
-  { to: '/cart', label: 'Giỏ hàng', icon: ShoppingBag, end: false },
-  { to: '/orders', label: 'Đơn hàng', icon: PackageCheck, end: false },
+  { to: '/', label: 'Trang chủ', icon: Home, end: true, requiresAuth: false },
+  { to: '/products', label: 'Cửa hàng', icon: Store, end: false, requiresAuth: false },
+  { to: '/builder', label: 'Tự thiết kế', icon: PackagePlus, end: false, requiresAuth: true },
+  { to: '/cart', label: 'Giỏ hàng', icon: ShoppingBag, end: false, requiresAuth: true },
+  { to: '/orders', label: 'Đơn hàng', icon: PackageCheck, end: false, requiresAuth: true },
 ] as const
 
 /** Thanh điều hướng nổi ở cạnh dưới — chỉ hiện trên mobile. */
 export function MobileTabBar() {
   const count = useCartStore(selectCartCount)
+  const isAuthenticated = useAuthStore(selectIsAuthenticated)
+  const tabs = TABS.filter((tab) => !tab.requiresAuth || isAuthenticated)
 
   return (
     <nav
       aria-label="Điều hướng nhanh"
       className="fixed inset-x-3 bottom-3 z-40 flex justify-around rounded-full border border-border bg-surface/90 p-1.5 shadow-soft backdrop-blur-md md:hidden"
     >
-      {TABS.map(({ to, label, icon: Icon, end }) => (
+      {tabs.map(({ to, label, icon: Icon, end }) => (
         <NavLink key={to} to={to} end={end} className="relative flex-1">
           {({ isActive }) => (
             <span

@@ -3,10 +3,10 @@
 > Tự động sinh bởi `scripts/snapshot.sh`. **Không sửa tay** — chạy lại `npm run snapshot` khi cần.
 > Nguyên tắc làm việc: xem `AGENTS.md`.
 
-- Thời điểm tạo: 2026-12-04 14:05:52 +0700
+- Thời điểm tạo: 2026-12-05 15:55:27 +0700
 - Git branch: `main`
-- Commit gần nhất: `479f29d fix: admin order can not show product image`
-- File đang thay đổi chưa commit: 51
+- Commit gần nhất: `597bcf1 fix: remove at least 3 product to custome constrainst`
+- File đang thay đổi chưa commit: 44
 
 ## Stack & phiên bản
 
@@ -149,6 +149,8 @@ src
     layout
       ContactLinks.test.tsx
       ContactLinks.tsx
+      FloatingZaloButton.test.tsx
+      FloatingZaloButton.tsx
       Logo.tsx
       MobileTabBar.tsx
       PageTransition.tsx
@@ -223,6 +225,7 @@ src
         RequestDetail.tsx
         SearchSelect.tsx
         giftBoxRequestFormRules.ts
+        productMedia.test.tsx
         productMedia.tsx
         requestRules.test.ts
         requestRules.ts
@@ -249,8 +252,10 @@ src
         AdminOrdersPage.tsx
         OrderDetailDialog.test.tsx
         OrderDetailDialog.tsx
+        OrderStatusBadge.tsx
         OrderStatusDialog.test.tsx
         OrderStatusDialog.tsx
+        orderProducts.tsx
         orderStatusColor.test.ts
         orderStatusColor.ts
       products
@@ -288,7 +293,9 @@ src
       authSchemas.test.ts
       authSchemas.ts
       components
+        AuthBackground.tsx
         AuthCard.tsx
+        AuthSplitLayout.tsx
         PasswordInput.tsx
         RequireAuth.test.tsx
         RequireAuth.tsx
@@ -533,10 +540,10 @@ L55          element: <StoreLayout />,
 L57            { index: true, element: <HomePage /> },
 L58            { path: 'products', element: <ProductsPage /> },
 L59            { path: 'products/:id', element: <ProductDetailPage /> },
-L60            { path: 'builder', element: <GiftBuilderPage /> },
-L61            { path: 'signin', element: <SignInPage /> },
-L62            { path: 'register', element: <RegisterPage /> },
-L65              element: <RequireAuth reason="Vui lòng đăng nhập để tiếp tục." />,
+L60            { path: 'signin', element: <SignInPage /> },
+L61            { path: 'register', element: <RegisterPage /> },
+L64              element: <RequireAuth reason="Vui lòng đăng nhập để tiếp tục." />,
+L66                { path: 'builder', element: <GiftBuilderPage /> },
 L67                { path: 'cart', element: <CartPage /> },
 L68                { path: 'checkout', element: <CheckoutPage /> },
 L69                { path: 'orders', element: <OrdersPage /> },
@@ -559,8 +566,8 @@ L93            { path: 'orders', element: <Suspense fallback={null}><AdminOrders
 | Feature | Source | Test | Store | Có pages |
 |---|---|---|---|---|
 | `addresses` | 7 | 3 | — | không |
-| `admin` | 64 | 20 | — | không |
-| `auth` | 13 | 7 | — | có |
+| `admin` | 66 | 21 | — | không |
+| `auth` | 15 | 7 | — | có |
 | `cart` | 12 | 7 | cartStore.ts | có |
 | `checkout` | 6 | 1 | — | có |
 | `gift-builder` | 37 | 19 | giftBuilderStore.ts | có |
@@ -570,9 +577,9 @@ L93            { path: 'orders', element: <Suspense fallback={null}><AdminOrders
 
 ## Thống kê
 
-- File mã nguồn (không tính test): 252
-- File test: 99
-- Số dòng mã nguồn: 16790
+- File mã nguồn (không tính test): 257
+- File test: 101
+- Số dòng mã nguồn: 17146
 
 **File nguồn chưa có test đi kèm** (logic nên có test):
 

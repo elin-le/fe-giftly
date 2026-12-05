@@ -31,7 +31,7 @@ describe('router · bảo vệ route', () => {
     vi.mocked(productsApi.categories).mockResolvedValue([])
   })
 
-  it.each(['/cart', '/checkout', '/orders'])('chưa đăng nhập: %s chuyển tới /signin và nhớ trang cần quay lại', async (path) => {
+  it.each(['/cart', '/checkout', '/orders', '/builder'])('chưa đăng nhập: %s chuyển tới /signin và nhớ trang cần quay lại', async (path) => {
     const router = renderAt(path)
     expect(await screen.findByRole('heading', { name: /Đăng nhập/ })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/signin')
@@ -57,7 +57,7 @@ describe('router · bảo vệ route', () => {
     expect(cartApi.get).toHaveBeenCalled()
   })
 
-  it('trang cửa hàng và trình thiết kế hộp quà xem được khi chưa đăng nhập', async () => {
+  it('trang cửa hàng vẫn xem được khi chưa đăng nhập', async () => {
     renderAt('/products')
     expect(await screen.findByRole('heading', { name: 'Cửa hàng' })).toBeInTheDocument()
   })

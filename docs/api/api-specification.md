@@ -16,14 +16,14 @@
 | 401 | Chưa đăng nhập: "Vui lòng đăng nhập để tiếp tục" |
 | 403 | Không đủ quyền: "Bạn không có quyền thực hiện thao tác này" |
 | 404 | Không tìm thấy |
-| 409 | Xung đột (hết hàng, trùng email, sai luồng trạng thái…) |
+| 409 | Xung đột (hết hàng, trùng số điện thoại, sai luồng trạng thái…) |
 
 ## 2. Kiểu dữ liệu
 
 ```ts
 type UserStatus = 'ACTIVE' | 'INACTIVE' | 'SUSPENDED'
 type RoleName = 'ROLE_USER' | 'ROLE_ADMIN'
-interface User { id; email; fullName; phone: string | null; status: UserStatus; roles: RoleName[] }
+interface User { id; email: string; fullName; phone: string | null; status: UserStatus; roles: RoleName[] }
 interface AuthSession { accessToken: string; user: User }   // refresh token KHÔNG nằm trong body
 
 interface Category { id; name; description: string | null }
@@ -145,12 +145,12 @@ interface PageResponse<T> {
 ## 3. Xác thực
 
 ### `POST /auth/login` — công khai
-Body `{ email, password }` → `200 AuthSession` + `Set-Cookie` refresh token.
-`401` "Email hoặc mật khẩu không đúng" · `403` khi `SUSPENDED` ("tạm khoá") hoặc `INACTIVE` ("không còn hoạt động").
+Body `{ phone, password }` → `200 AuthSession` + `Set-Cookie` refresh token.
+`401` "Số điện thoại hoặc mật khẩu không đúng" · `403` khi `SUSPENDED` ("tạm khoá") hoặc `INACTIVE` ("không còn hoạt động").
 
 ### `POST /auth/register` — công khai
-Body `{ fullName, email, password, phone? }` → `201 AuthSession` + `Set-Cookie` refresh token (đăng nhập luôn, vai trò `ROLE_USER`).
-`400` thiếu tên / email sai định dạng / mật khẩu < 8 ký tự · `409` "Email này đã được đăng ký".
+Body `{ fullName, phone, password, email? }` → `201 AuthSession` + `Set-Cookie` refresh token (đăng nhập luôn, vai trò `ROLE_USER`).
+`400` thiếu tên / số điện thoại không hợp lệ / mật khẩu < 8 ký tự · `409` số điện thoại đã được đăng ký.
 
 ### `POST /auth/refresh` — công khai (cần cookie refresh token)
 Không body → `200 AuthSession` (access token mới). **Không xoay vòng refresh token**: cookie giữ nguyên, không `Set-Cookie` mới. `401` khi thiếu cookie, refresh token hết hạn/đã thu hồi (đăng xuất), hoặc tài khoản không còn `ACTIVE`.

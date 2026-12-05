@@ -32,7 +32,7 @@ Cột **FE** thể hiện trạng thái phía frontend hiện tại (dùng mock 
 ### 2.1 Khách hàng
 | ID | Yêu cầu | Ưu tiên | FE |
 |---|---|---|---|
-| FR-01 | Đăng ký / đăng nhập / đăng xuất; tài khoản tạm khoá / ngừng hoạt động không đăng nhập được; access token ngắn hạn trong bộ nhớ + refresh token cookie HttpOnly | Cao | ✅ |
+| FR-01 | Đăng ký / đăng nhập bằng số điện thoại và mật khẩu (không yêu cầu email); trang xác thực toàn màn hình, không có header storefront và có nút về cửa hàng; đăng xuất; tài khoản tạm khoá / ngừng hoạt động không đăng nhập được; access token ngắn hạn trong bộ nhớ + refresh token cookie HttpOnly | Cao | ✅ |
 | FR-02 | Xem danh sách sản phẩm, lọc theo danh mục và loại; trang chi tiết `/products/:id` chọn SKU/biến thể và xem đầy đủ giá, tồn kho, trạng thái, thuộc tính, kích thước, khối lượng, chính sách và đánh giá; review có lọc sao, phân trang và ảnh; SKU duy nhất được chọn mặc định | Cao | ✅ |
 | FR-03 | Tìm kiếm sản phẩm theo tên | Cao | ✅ |
 | FR-04 | Giỏ hàng **lưu trên server theo tài khoản**: thêm biến thể thường (kèm lựa chọn của set quà), đổi số lượng (không vượt tồn kho), xoá. Hộp custom không thuộc giỏ hàng | Cao | ✅ |
@@ -48,14 +48,14 @@ Cột **FE** thể hiện trạng thái phía frontend hiện tại (dùng mock 
 | ID | Yêu cầu | Ưu tiên | FE |
 |---|---|---|---|
 | FR-10 | Chọn hộp chứa (biến thể của `READY_MADE_GIFT_BOX`, xem kích thước lòng hộp và tải trọng) | Cao | ✅ |
-| FR-11 | Chọn món đưa vào hộp (sản phẩm `REGULAR` đủ điều kiện; tìm theo tên/SKU, lọc theo danh mục; kiểm tra tồn kho, số món, khối lượng và kích thước từng món; hiển thị ước tính độ đầy do BE trả, ghi rõ không mô phỏng cách xếp; khi vượt 100% cung cấp liên hệ Zalo để tư vấn; không tự tính bù khi thiếu dữ liệu) | Cao | ✅ |
-| FR-11a | Từ trang chi tiết, khách có thể gom món/hộp đủ điều kiện vào bản nháp custom mà không rời trang; xem tóm tắt có ảnh. Liên kết “Hộp đang gom” nằm ở header và mở màn xem lại nội dung bản nháp trước khi tiếp tục chọn hộp hoặc thiết kế. Món đã gom được giữ khi chọn hộp; nếu hộp đã chọn thì mở bước chọn món | Trung bình | ✅ |
+| FR-11 | Người dùng đã đăng nhập chọn món đưa vào hộp (sản phẩm `REGULAR` đủ điều kiện; tìm theo tên/SKU, lọc theo danh mục; kiểm tra tồn kho, số món, khối lượng và kích thước từng món; hiển thị ước tính độ đầy do BE trả, ghi rõ không mô phỏng cách xếp; khi vượt 100% cung cấp liên hệ Zalo để tư vấn; không tự tính bù khi thiếu dữ liệu) | Cao | ✅ |
+| FR-11a | Từ trang chi tiết, người dùng đã đăng nhập có thể gom món/hộp đủ điều kiện vào bản nháp custom mà không rời trang; xem tóm tắt có ảnh. Liên kết “Hộp đang gom” nằm ở header và mở màn xem lại nội dung bản nháp trước khi tiếp tục chọn hộp hoặc thiết kế. Món đã gom được giữ khi chọn hộp; nếu hộp đã chọn thì mở bước chọn món | Trung bình | ✅ |
 | FR-12 | Chọn phụ kiện đóng gói (miễn phí) và thiệp (tuỳ chọn); mỗi thiệp có lời chúc và cách thể hiện viết tay/in | Cao | ✅ |
 | FR-13 | Xem tổng giá và cấu hình hộp quà trước khi đặt | Cao | ✅ |
 | FR-13a | Xóa món `REGULAR`, phụ kiện hoặc thiệp khỏi hộp đang gom; khách có thể đổi hộp chứa bằng cách chọn hộp khác | Trung bình | ✅ |
-| FR-14 | Đặt mua hộp custom độc lập với giỏ hàng: chọn địa chỉ, lưu cấu hình và tạo đơn trực tiếp (cần đăng nhập); khi thành công xóa nháp và mã cấu hình đã lưu trên thiết bị | Cao | ✅ |
+| FR-14 | Gift Box Builder chỉ dành cho người dùng đã đăng nhập; đặt mua hộp custom độc lập với giỏ hàng: chọn địa chỉ, lưu cấu hình và tạo đơn trực tiếp; khi thành công xóa nháp và mã cấu hình đã lưu trên thiết bị | Cao | ✅ |
 | FR-15 | Hướng dẫn chọn hộp theo sức chứa; khi đặt mua, BE kiểm tra món quà, tồn kho, eligibility, trọng lượng và kích thước | Cao | ✅ |
-| FR-16 | Trang chủ hiển thị danh mục và sản phẩm hot trong tháng; thông tin liên hệ Zalo/Facebook người bán | Cao | ✅ |
+| FR-16 | Trang chủ hiển thị danh mục, sản phẩm hot trong tháng và thông tin liên hệ Zalo/Facebook; tab “Liên hệ” trên desktop cuộn nhanh tới thông tin liên hệ, mobile có nút Zalo nổi | Cao | ✅ |
 
 ### 2.3 Quản trị viên
 | ID | Yêu cầu | Ưu tiên | FE |
@@ -74,7 +74,7 @@ Cột **FE** thể hiện trạng thái phía frontend hiện tại (dùng mock 
 - **Giá**: tính bằng VND, số nguyên, do **backend** tính theo ngữ cảnh (phụ kiện trong set/hộp = 0; thiệp theo `pricing_mode`). Sau khi đặt, đơn chỉ đọc **snapshot** (tên, SKU, thuộc tính, giá, chính sách) — không tính lại từ giá hiện tại.
 - **Trạng thái đơn**:
   `PENDING_CONFIRMATION → CONFIRMED → PROCESSING → PACKAGING → READY_TO_SHIP → SHIPPING → DELIVERED → COMPLETED`; có thể `CANCELLED` trước khi giao cho vận chuyển, `FAILED` khi giao thất bại, `RETURN_REQUESTED → RETURNED` khi trả hàng. Huỷ / giao thất bại / trả hàng hoàn lại tồn kho. `COMPLETED`, `CANCELLED`, `RETURNED`, `FAILED` là trạng thái cuối.
-- **Xác thực & phân quyền**: JWT; vai trò `ROLE_USER` / `ROLE_ADMIN`; tài khoản `SUSPENDED`/`INACTIVE` không đăng nhập được; `/cart`, `/checkout`, `/orders` cần đăng nhập, `/admin` cần `ROLE_ADMIN`.
+- **Xác thực & phân quyền**: JWT; vai trò `ROLE_USER` / `ROLE_ADMIN`; tài khoản `SUSPENDED`/`INACTIVE` không đăng nhập được; `/builder`, `/cart`, `/checkout`, `/orders` cần đăng nhập, `/admin` cần `ROLE_ADMIN`.
 - **Chính sách tổng hợp** (set quà, hộp tùy chỉnh): có thành phần `NO_RETURN` → cả dòng không đổi trả; tỷ lệ đặt cọc = cao nhất trong các thành phần. Tiền cọc = làm tròn(thành tiền dòng × tỷ lệ). Đơn có cọc tách `ADVANCE_PAYMENT` + `REMAINING_PAYMENT`; không dùng COD.
 - **Hộp quà tùy chỉnh**: lưu cấu hình rồi tạo đơn riêng qua `/gift-boxes/{id}/purchase`, không thêm/xóa cart item; cần địa chỉ giao hàng và ít nhất 1 món không phải phụ kiện/thiệp. BE xác minh quyền sở hữu, eligibility, trạng thái, tồn kho, trọng lượng và kích thước. Hộp custom không được checkout cùng giỏ hàng.
 - **Đánh giá**: chỉ đơn `DELIVERED`/`COMPLETED` của chính người dùng; mỗi nguồn mua một lần; điểm trung bình theo sản phẩm gộp mọi biến thể.

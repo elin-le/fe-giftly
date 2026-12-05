@@ -3,7 +3,7 @@ import type { Ctx } from '../http'
 import { mapUser, type BeUser } from '../userMapper'
 import type { Route } from './types'
 
-/** Dựng phiên từ access token. Login/register của BE chỉ trả `{accessToken,email,fullName}` nên gọi thêm `/users/me` (có `roles`). */
+/** Dựng phiên từ access token; gọi `/users/me` để lấy thông tin tài khoản và vai trò. */
 export async function buildSession(ctx: Ctx, accessToken: string): Promise<AuthSession> {
   const headers = { Authorization: `Bearer ${accessToken}` }
   const raw = await ctx.call<BeUser>({ method: 'get', url: '/users/me', headers })

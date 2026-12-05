@@ -26,7 +26,7 @@ flowchart LR
 
 ## UC-01 — Xem & tìm kiếm sản phẩm (FR-02, FR-03)
 - **Tác nhân**: khách vãng lai, khách hàng
-- **Luồng chính**: mở “Cửa hàng” → hệ thống hiển thị sản phẩm đang bán (giá “Từ …” nếu nhiều biến thể, điểm đánh giá) → người dùng gõ từ khoá (đợi 300ms) và/hoặc chọn danh mục, loại sản phẩm → danh sách cập nhật.
+- **Luồng chính**: mở “Cửa hàng” → hệ thống hiển thị sản phẩm đang bán (giá “Từ …” nếu nhiều biến thể, điểm đánh giá) → người dùng gõ từ khoá (đợi 300ms) và/hoặc chọn danh mục, loại sản phẩm → danh sách cập nhật. Tab “Liên hệ” trên desktop đưa nhanh về thông tin liên hệ ở trang chủ; trên mobile, nút Zalo nổi mở kênh liên hệ của cửa hàng.
 - **Ngoại lệ**: không có kết quả → hiện trạng thái rỗng; lỗi mạng → hiện thông báo và nút “Thử lại”.
 
 ## UC-02 — Quản lý giỏ hàng (FR-04)
@@ -37,7 +37,7 @@ flowchart LR
 
 ## UC-03 — Đăng ký / đăng nhập / đăng xuất (FR-01)
 - **Luồng chính**: `/register` (họ tên, email, mật khẩu ≥ 8 ký tự, SĐT tuỳ chọn) hoặc `/signin` → server trả access token + thông tin người dùng (refresh token nằm trong cookie HttpOnly) → lưu phiên **trong bộ nhớ** → về trang đã yêu cầu (hoặc `/`; quản trị viên về `/admin`). “Đăng xuất” ở menu tài khoản (storefront) hoặc thanh trên (admin).
-- **Ngoại lệ**: sai email/mật khẩu; tài khoản tạm khoá / không còn hoạt động; email đã đăng ký; access token hết hạn (401) → tự refresh rồi chạy lại yêu cầu; refresh thất bại → đăng xuất. Tải lại trang vẫn giữ đăng nhập nhờ cookie refresh token.
+- **Ngoại lệ**: sai số điện thoại/mật khẩu; tài khoản tạm khoá / không còn hoạt động; số điện thoại đã đăng ký; access token hết hạn (401) → tự refresh rồi chạy lại yêu cầu; refresh thất bại → đăng xuất. Tải lại trang vẫn giữ đăng nhập nhờ cookie refresh token.
 - **Bảo vệ route**: `/cart`, `/checkout`, `/orders` cần đăng nhập; `/admin/*` cần `ROLE_ADMIN` (khách thường thấy trang 403).
 
 ## UC-04 — Đặt hàng (FR-05, FR-06, FR-07)
@@ -55,10 +55,10 @@ flowchart LR
 - **Quy tắc**: không gửi lặp khi đang xử lý; hộp thoại không đóng được khi đang gửi.
 
 ## UC-05 — Tạo hộp quà tùy chỉnh (FR-10 → FR-14)
-- **Tác nhân**: khách hàng (khách vãng lai được thiết kế thử; cần đăng nhập và chọn địa chỉ để đặt mua)
-- **Luồng chính**: `/builder` — 4 bước: **Chọn hộp** → **Chọn món** (+/− số lượng, hiển thị phần trăm ước tính độ đầy do BE trả) → **Trang trí** (phụ kiện đóng gói, thiệp — tuỳ chọn — lời chúc và viết tay/in) → **Hoàn tất** (xem lại, tổng giá, chính sách, chọn/thêm địa chỉ). Độ đầy chỉ là ước tính tổng thể tích, không mô phỏng cách xếp; FE không tự tính khi backend báo thiếu dữ liệu. Nếu vượt 100%, khách thấy nút liên hệ cửa hàng qua Zalo để được tư vấn. Catalog có tìm kiếm theo tên/SKU và lọc danh mục; hộp, món, phụ kiện và thiệp phân trang, ảnh theo SKU được hiển thị khi có. Từ trang chi tiết sản phẩm đủ điều kiện, khách thêm món/hộp vào bản nháp và vẫn ở lại trang; tóm tắt hộp custom có ảnh nhưng không chứa nút mở builder. Liên kết “Hộp đang gom” trên header mở màn kiểm tra bản nháp (hộp, món, số lượng, giá) trước; khách chủ động bấm tiếp tục rồi mới chọn hộp hoặc tiếp tục thiết kế. Tại màn này, khách xóa được món `REGULAR`, phụ kiện và thiệp; nút “Đổi hộp” đưa khách về bước chọn hộp, các món đang gom vẫn được giữ. Hộp chứa không bị xóa riêng. Bấm “Đặt mua hộp quà” → `POST /gift-boxes` rồi `POST /gift-boxes/{id}/purchase { addressId, quantity: 1 }`; khi thành công, xóa nháp local và mã cấu hình đã lưu rồi sang `/orders`; giỏ không thay đổi.
+- **Tác nhân**: khách hàng đã đăng nhập
+- **Luồng chính**: `/builder` — 4 bước: **Chọn hộp** → **Chọn món** (+/− số lượng, hiển thị phần trăm ước tính độ đầy do BE trả) → **Trang trí** (phụ kiện đóng gói, thiệp — tuỳ chọn — lời chúc và viết tay/in) → **Hoàn tất** (xem lại, tổng giá, chính sách, chọn/thêm địa chỉ). Độ đầy chỉ là ước tính tổng thể tích, không mô phỏng cách xếp; FE không tự tính khi backend báo thiếu dữ liệu. Nếu vượt 100%, khách thấy nút liên hệ cửa hàng qua Zalo để được tư vấn. Catalog có tìm kiếm theo tên/SKU và lọc danh mục; hộp, món, phụ kiện và thiệp phân trang, ảnh theo SKU được hiển thị khi có. Từ trang chi tiết sản phẩm đủ điều kiện, khách thêm món/hộp vào bản nháp và vẫn ở lại trang; tóm tắt hộp custom có ảnh nhưng không chứa nút mở builder. Liên kết “Hộp đang gom” trên header chỉ hiện khi đăng nhập và mở màn kiểm tra bản nháp (hộp, món, số lượng, giá) trước; khách chủ động bấm tiếp tục rồi mới chọn hộp hoặc tiếp tục thiết kế. Tại màn này, khách xóa được món `REGULAR`, phụ kiện và thiệp; nút “Đổi hộp” đưa khách về bước chọn hộp, các món đang gom vẫn được giữ. Hộp chứa không bị xóa riêng. Bấm “Đặt mua hộp quà” → `POST /gift-boxes` rồi `POST /gift-boxes/{id}/purchase { addressId, quantity: 1 }`; khi thành công, xóa nháp local và mã cấu hình đã lưu rồi sang `/orders`; giỏ không thay đổi.
 - **Luồng thay thế**:
-  - Chưa đăng nhập → chuyển `/signin`, **giữ nguyên bản nháp**; khách chọn mua lại sau khi đăng nhập.
+  - Chưa đăng nhập truy cập `/builder` → chuyển `/signin`, ghi nhớ trang đích; chỉ vào builder sau khi đăng nhập.
   - Món hết tồn, không vừa kích thước hộp, vượt tải trọng hoặc vượt giới hạn 30 món → nút “+” bị khoá và hiển thị lý do; tổng thể tích vượt 100% vẫn được hiển thị theo ước tính backend kèm liên hệ Zalo.
   - Đổi sang hộp nhỏ hơn mà quá đầy → báo ở bước Hoàn tất.
   - Thiếu hộp/món hoặc chưa có địa chỉ → không thể đặt mua.

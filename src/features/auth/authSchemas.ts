@@ -1,21 +1,25 @@
 import { z } from 'zod'
-import { optionalPhoneSchema } from '@/lib/phone'
+import { phoneSchema } from '@/lib/phone'
 
 /** BCrypt chỉ xử lý tối đa 72 byte đầu của mật khẩu. */
 const PASSWORD_MAX_LENGTH = 72
 
-const emailSchema = z.string().trim().toLowerCase().pipe(z.email('Email không hợp lệ'))
-
 export const signInSchema = z.object({
-  email: emailSchema,
+  phone: phoneSchema,
   password: z.string().min(1, 'Vui lòng nhập mật khẩu'),
 })
+
+const optionalEmailSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .pipe(z.union([z.literal(''), z.email('Email không hợp lệ')]))
 
 export const registerSchema = z
   .object({
     fullName: z.string().trim().min(2, 'Vui lòng nhập họ tên').max(80, 'Họ tên quá dài'),
-    email: emailSchema,
-    phone: optionalPhoneSchema,
+    phone: phoneSchema,
+    email: optionalEmailSchema.optional(),
     password: z
       .string()
       .min(8, 'Mật khẩu tối thiểu 8 ký tự')

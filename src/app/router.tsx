@@ -57,13 +57,13 @@ export const appRoutes: RouteObject[] = [
           { index: true, element: <HomePage /> },
           { path: 'products', element: <ProductsPage /> },
           { path: 'products/:id', element: <ProductDetailPage /> },
-          { path: 'builder', element: <GiftBuilderPage /> },
           { path: 'signin', element: <SignInPage /> },
           { path: 'register', element: <RegisterPage /> },
           {
-            // Giỏ hàng, thanh toán và đơn hàng thuộc về từng tài khoản nên cần đăng nhập.
+            // Builder, giỏ hàng, thanh toán và đơn hàng thuộc về từng tài khoản nên cần đăng nhập.
             element: <RequireAuth reason="Vui lòng đăng nhập để tiếp tục." />,
             children: [
+              { path: 'builder', element: <GiftBuilderPage /> },
               { path: 'cart', element: <CartPage /> },
               { path: 'checkout', element: <CheckoutPage /> },
               { path: 'orders', element: <OrdersPage /> },

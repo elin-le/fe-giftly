@@ -11,7 +11,7 @@ import { selectIsAuthenticated, useAuthStore } from '@/stores/authStore'
 import { notify } from '@/lib/notify'
 import { authApi } from '../api/authApi'
 import { signInSchema, type SignInFormValues, type SignInValues } from '../authSchemas'
-import { AuthCard } from '../components/AuthCard'
+import { AuthSplitLayout } from '../components/AuthSplitLayout'
 import { PasswordInput } from '../components/PasswordInput'
 import { useAuthDestination } from '../hooks/useAuthDestination'
 
@@ -27,7 +27,7 @@ export function SignInPage() {
     formState: { errors, isSubmitting },
   } = useForm<SignInFormValues, unknown, SignInValues>({
     resolver: zodResolver(signInSchema),
-    defaultValues: { email: '', password: '' },
+    defaultValues: { phone: '', password: '' },
   })
 
   const submit = handleSubmit(async (values) => {
@@ -45,7 +45,8 @@ export function SignInPage() {
   if (isAuthenticated) return <Navigate to={destination} replace />
 
   return (
-    <AuthCard
+    <AuthSplitLayout
+      variant="signin"
       title="Đăng nhập"
       description="Chào mừng bạn quay lại Giftly."
       reason={reason}
@@ -59,8 +60,8 @@ export function SignInPage() {
       }
     >
       <form noValidate onSubmit={submit} className="flex flex-col gap-5">
-        <FormField id="email" label="Email" required error={errors.email?.message}>
-          <Input id="email" type="email" autoComplete="email" inputMode="email" {...register('email')} />
+        <FormField id="phone" label="Số điện thoại" required error={errors.phone?.message}>
+          <Input id="phone" type="tel" autoComplete="tel" inputMode="tel" placeholder="0901234567" {...register('phone')} />
         </FormField>
         <FormField id="password" label="Mật khẩu" required error={errors.password?.message}>
           <PasswordInput id="password" autoComplete="current-password" {...register('password')} />
@@ -77,6 +78,6 @@ export function SignInPage() {
           {isSubmitting ? 'Đang đăng nhập…' : 'Đăng nhập'}
         </Button>
       </form>
-    </AuthCard>
+    </AuthSplitLayout>
   )
 }

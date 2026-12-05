@@ -1,10 +1,12 @@
 import { ArrowRight } from 'lucide-react'
 import { motion } from 'motion/react'
-import { Link } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import { ContactLinks } from '@/components/layout/ContactLinks'
 import { Button } from '@/components/ui/button'
 import { useCategories, useFeaturedProducts } from '@/features/products/hooks/useProducts'
 import { useQuickAdd } from '@/features/products/hooks/useQuickAdd'
+import { selectIsAuthenticated, useAuthStore } from '@/stores/authStore'
 import { CategoryShowcase } from './components/CategoryShowcase'
 import { HomeHero } from './components/HomeHero'
 import { HotProducts } from './components/HotProducts'
@@ -14,9 +16,17 @@ import { ThemedBackdrop } from './components/ThemedBackdrop'
 const EASE = [0.22, 1, 0.36, 1] as const
 
 export function HomePage() {
+  const { hash } = useLocation()
+  const isAuthenticated = useAuthStore(selectIsAuthenticated)
   const categories = useCategories()
   const featured = useFeaturedProducts(8)
   const handleQuickAdd = useQuickAdd()
+
+  useEffect(() => {
+    if (hash === '#contact') {
+      document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }, [hash])
 
   return (
     <div className="flex flex-col gap-16">
@@ -43,10 +53,13 @@ export function HomePage() {
         </div>
         <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.97 }} className="relative">
           <Button asChild size="lg" className="group relative overflow-hidden">
-            <Link to="/builder">
+            <Link
+              to={isAuthenticated ? '/builder' : '/signin'}
+              state={!isAuthenticated ? { from: '/builder', reason: 'Đăng nhập để tự thiết kế hộp quà.' } : undefined}
+            >
               <span aria-hidden className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-primary-foreground/25 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
               <span className="relative inline-flex items-center gap-2">
-                Bắt đầu thiết kế <ArrowRight />
+                {isAuthenticated ? 'Bắt đầu thiết kế' : 'Đăng nhập để bắt đầu'} <ArrowRight />
               </span>
             </Link>
           </Button>
@@ -54,7 +67,7 @@ export function HomePage() {
       </motion.section>
 
       <Reveal>
-        <section className="flex flex-col items-center gap-3 rounded-card border border-border bg-surface px-6 py-10 text-center shadow-soft" aria-label="Liên hệ">
+        <section id="contact" className="scroll-mt-24 flex flex-col items-center gap-3 rounded-card border border-border bg-surface px-6 py-10 text-center shadow-soft" aria-label="Liên hệ">
           <h2 className="text-xl font-bold">Cần tư vấn quà tặng?</h2>
           <p className="text-sm text-muted-foreground">Nhắn trực tiếp cho người bán qua Zalo hoặc Facebook.</p>
           <ContactLinks className="justify-center" />

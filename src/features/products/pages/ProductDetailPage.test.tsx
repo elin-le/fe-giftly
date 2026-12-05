@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { useGiftBuilderStore } from '@/features/gift-builder/giftBuilderStore'
 import { reviewsApi } from '@/features/orders/api/reviewsApi'
+import { useAuthStore } from '@/stores/authStore'
 import { productsApi } from '../api/productsApi'
 import { makeProduct, makeVariant } from '../testUtils'
 import type { Product } from '../types'
@@ -54,6 +55,7 @@ describe('ProductDetailPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     useGiftBuilderStore.getState().reset()
+    useAuthStore.getState().signOut()
   })
 
   it('hiện đủ mọi ảnh, mọi biến thể (2 SKU), 5 sao chưa tô sáng với điểm 0.0 và sản phẩm tương tự', async () => {
@@ -109,6 +111,10 @@ describe('ProductDetailPage', () => {
 
   it('thêm SKU vào hộp custom nhưng vẫn ở trang chi tiết để khách tiếp tục mua sắm', async () => {
     const user = userEvent.setup()
+    useAuthStore.getState().setSession({
+      accessToken: 'token',
+      user: { id: 'u1', email: '', fullName: 'An', phone: '0901234567', status: 'ACTIVE', roles: ['ROLE_USER'] },
+    })
     const eligibleProduct = makeProduct({ ...candle, isCustomBoxEligible: true })
     vi.spyOn(productsApi, 'get').mockResolvedValue(eligibleProduct)
     vi.spyOn(productsApi, 'list').mockResolvedValue([eligibleProduct, sibling])
@@ -135,6 +141,10 @@ describe('ProductDetailPage', () => {
 
   it('giữ phần tóm tắt trong trang sản phẩm nhưng không đặt nút mở hộp gom tại đây', async () => {
     const user = userEvent.setup()
+    useAuthStore.getState().setSession({
+      accessToken: 'token',
+      user: { id: 'u1', email: '', fullName: 'An', phone: '0901234567', status: 'ACTIVE', roles: ['ROLE_USER'] },
+    })
     const eligibleProduct = makeProduct({ ...candle, isCustomBoxEligible: true })
     vi.spyOn(productsApi, 'get').mockResolvedValue(eligibleProduct)
     vi.spyOn(productsApi, 'list').mockResolvedValue([eligibleProduct, sibling])
@@ -158,6 +168,10 @@ describe('ProductDetailPage', () => {
 
   it('chọn hộp custom từ trang sản phẩm vào bản nháp mà không điều hướng', async () => {
     const user = userEvent.setup()
+    useAuthStore.getState().setSession({
+      accessToken: 'token',
+      user: { id: 'u1', email: '', fullName: 'An', phone: '0901234567', status: 'ACTIVE', roles: ['ROLE_USER'] },
+    })
     const box = makeProduct({
       id: 'box-1',
       name: 'Hộp quà M',
@@ -172,6 +186,27 @@ describe('ProductDetailPage', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Hộp quà M' })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Hộp custom đang gom' })).toHaveTextContent('Hộp: Hộp quà M')
     expect(useGiftBuilderStore.getState().draft.box?.variantId).toBe('box-v1')
+  })
+
+  it('không cho khách chưa đăng nhập thêm món custom từ trang sản phẩm', async () => {
+    const eligibleProduct = makeProduct({ ...candle, isCustomBoxEligible: true })
+    vi.spyOn(productsApi, 'get').mockResolvedValue(eligibleProduct)
+    vi.spyOn(productsApi, 'list').mockResolvedValue([eligibleProduct, sibling])
+    vi.spyOn(productsApi, 'recordView').mockResolvedValue(undefined)
+    vi.spyOn(reviewsApi, 'listForProduct').mockResolvedValue(emptyReviewPage)
+    render(
+      <MemoryRouter initialEntries={['/products/p1']}>
+        <Routes>
+          <Route path="/products/:id" element={<ProductDetailPage />} />
+          <Route path="/builder" element={<p>Trang tùy chỉnh</p>} />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    await screen.findByRole('heading', { level: 1, name: 'Nến thơm' })
+    expect(screen.queryByRole('button', { name: /Thêm món này vào hộp custom/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Hộp custom đang gom' })).not.toBeInTheDocument()
+    expect(useGiftBuilderStore.getState().draft.items).toHaveLength(0)
   })
 
   it('gọi lại danh sách đánh giá theo phân trang và bộ lọc sao', async () => {

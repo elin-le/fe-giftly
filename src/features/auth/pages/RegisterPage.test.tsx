@@ -13,7 +13,7 @@ const register = vi.mocked(authApi.register)
 
 const session: AuthSession = {
   accessToken: 'tok',
-  user: { id: 'u9', email: 'an@example.com', fullName: 'Nguyễn An', phone: null, status: 'ACTIVE', roles: ['ROLE_USER'] },
+  user: { id: 'u9', email: '', fullName: 'Nguyễn An', phone: '0901234567', status: 'ACTIVE', roles: ['ROLE_USER'] },
 }
 
 const renderPage = (state?: unknown) =>
@@ -30,12 +30,14 @@ const renderPage = (state?: unknown) =>
 async function fillForm(user: ReturnType<typeof userEvent.setup>, overrides: Record<string, string> = {}) {
   const values = {
     'Họ và tên': 'Nguyễn An',
-    Email: 'An@Example.com',
+    'Số điện thoại': '0901234567',
     'Mật khẩu': 'matkhau123',
     'Nhập lại mật khẩu': 'matkhau123',
     ...overrides,
   }
-  for (const [label, value] of Object.entries(values)) await user.type(screen.getByLabelText(label), value)
+  for (const [label, value] of Object.entries(values)) {
+    if (value) await user.type(screen.getByLabelText(label), value)
+  }
 }
 
 describe('RegisterPage', () => {
@@ -50,7 +52,7 @@ describe('RegisterPage', () => {
     await user.click(screen.getByRole('button', { name: 'Đăng ký' }))
 
     expect(await screen.findByText('Vui lòng nhập họ tên')).toBeInTheDocument()
-    expect(screen.getByText('Email không hợp lệ')).toBeInTheDocument()
+    expect(screen.getByText('Số điện thoại không hợp lệ')).toBeInTheDocument()
     expect(screen.getByText('Mật khẩu tối thiểu 8 ký tự')).toBeInTheDocument()
     expect(register).not.toHaveBeenCalled()
   })
@@ -69,38 +71,36 @@ describe('RegisterPage', () => {
     register.mockResolvedValue(session)
     const user = userEvent.setup()
     renderPage({ from: '/builder' })
-    await fillForm(user, { 'Số điện thoại (không bắt buộc)': '0901 234 567' })
+    await fillForm(user, { 'Số điện thoại': '0901 234 567' })
     await user.click(screen.getByRole('button', { name: 'Đăng ký' }))
 
     expect(await screen.findByText('Trang thiết kế')).toBeInTheDocument()
     expect(register).toHaveBeenCalledWith({
       fullName: 'Nguyễn An',
-      email: 'an@example.com',
       password: 'matkhau123',
       phone: '0901234567',
     })
     expect(useAuthStore.getState().accessToken).toBe('tok')
   })
 
-  it('bỏ trống số điện thoại thì không gửi trường phone', async () => {
-    register.mockResolvedValue(session)
+  it('không gọi API khi thiếu số điện thoại', async () => {
     const user = userEvent.setup()
     renderPage()
-    await fillForm(user)
+    await fillForm(user, { 'Số điện thoại': '' })
     await user.click(screen.getByRole('button', { name: 'Đăng ký' }))
 
-    await screen.findByText('Trang chủ')
-    expect(register.mock.calls[0]?.[0].phone).toBeUndefined()
+    expect(await screen.findByText('Số điện thoại không hợp lệ')).toBeInTheDocument()
+    expect(register).not.toHaveBeenCalled()
   })
 
-  it('email đã tồn tại: hiện lỗi của server và không lưu phiên', async () => {
-    register.mockRejectedValue(new ApiError('Email đã được sử dụng', 409))
+  it('số điện thoại đã được dùng: hiện lỗi của server và không lưu phiên', async () => {
+    register.mockRejectedValue(new ApiError('Số điện thoại đã được sử dụng', 409))
     const user = userEvent.setup()
     renderPage()
     await fillForm(user)
     await user.click(screen.getByRole('button', { name: 'Đăng ký' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Email đã được sử dụng')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Số điện thoại đã được sử dụng')
     expect(useAuthStore.getState().accessToken).toBeNull()
   })
 })
