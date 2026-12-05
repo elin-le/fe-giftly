@@ -3,10 +3,10 @@
 > Tự động sinh bởi `scripts/snapshot.sh`. **Không sửa tay** — chạy lại `npm run snapshot` khi cần.
 > Nguyên tắc làm việc: xem `AGENTS.md`.
 
-- Thời điểm tạo: 2026-12-05 15:55:27 +0700
+- Thời điểm tạo: 2026-12-05 16:48:43 +0700
 - Git branch: `main`
-- Commit gần nhất: `597bcf1 fix: remove at least 3 product to custome constrainst`
-- File đang thay đổi chưa commit: 44
+- Commit gần nhất: `ccc7a16 test: update git email`
+- File đang thay đổi chưa commit: 2
 
 ## Stack & phiên bản
 
@@ -579,7 +579,7 @@ L93            { path: 'orders', element: <Suspense fallback={null}><AdminOrders
 
 - File mã nguồn (không tính test): 257
 - File test: 101
-- Số dòng mã nguồn: 17146
+- Số dòng mã nguồn: 17155
 
 **File nguồn chưa có test đi kèm** (logic nên có test):
 
