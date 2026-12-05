@@ -24,7 +24,18 @@ export function ItemsStep({ items, categories, draft, onQuantityChange }: ItemsS
   const [search, setSearch] = useState('')
   const [categoryId, setCategoryId] = useState<string>()
   const filteredItems = filterCatalogEntries(items, search, categoryId)
-  const visibleItems = getCatalogPage(filteredItems, page)
+  const prioritizedItems = filteredItems
+    .map((entry, originalIndex) => ({
+      entry,
+      originalIndex,
+      quantity: getItemQuantity(draft, entry.variant.id),
+      maxQuantity: getMaxItemQuantity(draft, entry),
+    }))
+    .sort((left, right) =>
+      Number(right.maxQuantity > 0) - Number(left.maxQuantity > 0)
+      || left.originalIndex - right.originalIndex,
+    )
+  const visibleItems = getCatalogPage(prioritizedItems, page)
 
   return (
     <div className="flex flex-col gap-5">
@@ -50,10 +61,8 @@ export function ItemsStep({ items, categories, draft, onQuantityChange }: ItemsS
         <p className="py-10 text-center text-muted-foreground">Không tìm thấy món phù hợp.</p>
       ) : (
         <ul className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-3">
-          {visibleItems.map((entry) => {
+          {visibleItems.map(({ entry, quantity, maxQuantity }) => {
             const { product, variant, label } = entry
-            const quantity = getItemQuantity(draft, variant.id)
-            const maxQuantity = getMaxItemQuantity(draft, entry)
             const isCapacityLimited = maxQuantity < variant.stockQuantity && quantity >= maxQuantity
             const name = label ? `${product.name} (${label})` : product.name
 

@@ -26,7 +26,7 @@ export function ProductsPage() {
 
   return (
     <section className="flex flex-col gap-8">
-      <header className="relative isolate overflow-hidden rounded-tl-[3rem] rounded-br-[3rem] rounded-tr-xl rounded-bl-xl border border-border bg-accent-soft px-6 py-9 text-accent-foreground md:px-10 md:py-12">
+      <header className="relative isolate overflow-hidden rounded-tl-[3rem] rounded-br-[3rem] rounded-tr-xl rounded-bl-xl border border-border bg-accent-soft px-6 py-9 text-foreground md:px-10 md:py-12">
         <motion.span aria-hidden className="absolute -right-12 top-0 -z-10 h-full w-1/3 -skew-x-12 bg-primary/10" animate={{ x: [0, -14, 0] }} transition={{ duration: 9, repeat: Infinity, ease: 'easeInOut' }} />
         <motion.span
           aria-hidden
