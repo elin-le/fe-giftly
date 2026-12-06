@@ -35,6 +35,28 @@ describe('StoreLayout', () => {
     await waitFor(() => expect(scrollTo).toHaveBeenCalledWith(0, 0))
   })
 
+  it('still renders the home page after quickly changing tabs more than once', async () => {
+    const user = userEvent.setup()
+
+    render(
+      <MemoryRouter initialEntries={['/products']}>
+        <Routes>
+          <Route element={<StoreLayout />}>
+            <Route path="/products" element={<p>Cửa hàng</p>} />
+            <Route index element={<h1>Trang chủ nội dung</h1>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    const quickNavigation = within(screen.getByRole('navigation', { name: 'Điều hướng nhanh' }))
+    await user.click(quickNavigation.getByRole('link', { name: 'Trang chủ' }))
+    await user.click(quickNavigation.getByRole('link', { name: 'Cửa hàng' }))
+    await user.click(quickNavigation.getByRole('link', { name: 'Trang chủ' }))
+
+    expect(await screen.findByRole('heading', { name: 'Trang chủ nội dung' })).toBeInTheDocument()
+  })
+
   it('renders authentication pages full-screen without storefront navigation or footer', () => {
     render(
       <MemoryRouter initialEntries={['/signin']}>

@@ -32,11 +32,9 @@ export function StoreLayout() {
     <div className="flex min-h-dvh flex-col">
       <StoreHeader />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-8 md:pb-16">
-        <AnimatePresence mode="wait">
-          <PageTransition key={pathname}>
-            <Outlet />
-          </PageTransition>
-        </AnimatePresence>
+        <PageTransition key={pathname}>
+          <Outlet />
+        </PageTransition>
       </main>
       <footer className="border-t border-border bg-surface/60 px-4 pb-28 pt-8 text-sm text-muted-foreground md:pb-8">
         <div className="mx-auto flex max-w-6xl flex-col items-center gap-4 text-center md:flex-row md:justify-between md:text-left">
