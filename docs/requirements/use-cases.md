@@ -18,6 +18,7 @@ flowchart LR
   Customer --> UC6[UC-06 Theo dõi đơn hàng]
   Customer --> UC10[UC-10 Chọn biến thể & set quà]
   Customer --> UC11[UC-11 Đánh giá sản phẩm]
+  Customer --> UC12[UC-12 Quản lý hồ sơ và đổi mật khẩu]
   Admin --> UC7[UC-07 Quản lý sản phẩm]
   Admin --> UC8[UC-08 Quản lý đơn hàng]
   Admin --> UC9[UC-09 Xem thống kê]
@@ -39,6 +40,14 @@ flowchart LR
 - **Luồng chính**: `/register` (họ tên, email, mật khẩu ≥ 8 ký tự, SĐT tuỳ chọn) hoặc `/signin` → server trả access token + thông tin người dùng (refresh token nằm trong cookie HttpOnly) → lưu phiên **trong bộ nhớ** → về trang đã yêu cầu (hoặc `/`; quản trị viên về `/admin`). “Đăng xuất” ở menu tài khoản (storefront) hoặc thanh trên (admin).
 - **Ngoại lệ**: sai số điện thoại/mật khẩu; tài khoản tạm khoá / không còn hoạt động; số điện thoại đã đăng ký; access token hết hạn (401) → tự refresh rồi chạy lại yêu cầu; refresh thất bại → đăng xuất. Tải lại trang vẫn giữ đăng nhập nhờ cookie refresh token.
 - **Bảo vệ route**: `/cart`, `/checkout`, `/orders` cần đăng nhập; `/admin/*` cần `ROLE_ADMIN` (khách thường thấy trang 403).
+
+## UC-12 — Quản lý hồ sơ và đổi mật khẩu (FR-01a)
+- **Tác nhân**: khách hàng đã đăng nhập.
+- **Tiền điều kiện**: đã đăng nhập; mở `/profile` từ menu tài khoản.
+- **Luồng cập nhật hồ sơ**: hệ thống tải thông tin từ `GET /users/me`; khách sửa tên, email và/hoặc số điện thoại rồi lưu. Chỉ field thay đổi được gửi tới `PUT /users/me`; thành công cập nhật ngay thông tin trong phiên đăng nhập. Email sai định dạng, email đã được dùng, lỗi mạng hoặc lỗi BE được hiển thị để khách xử lý.
+- **Luồng đổi mật khẩu**: khách nhập mật khẩu hiện tại, mật khẩu mới dài 8–72 ký tự và nhập lại → yêu cầu mã xác nhận → BE gửi mã tới email đăng ký nhưng chưa đổi mật khẩu → khách nhập mã 6 số trong 10 phút → xác nhận thành công thì mật khẩu mới được lưu.
+- **Ngoại lệ**: mật khẩu hiện tại sai, mật khẩu mới trùng mật khẩu hiện tại, mã sai/hết hạn hoặc cooldown gửi lại → hiển thị lỗi BE; mã sai quá 5 lần làm hủy challenge, khách cần yêu cầu mã mới.
+- **Quy tắc**: không đổi mật khẩu qua cập nhật hồ sơ; chặn gửi lặp trong khi request đang xử lý. Email mới cập nhật ngay, không cần xác minh. Challenge đang chờ có thể mất khi BE khởi động lại; triển khai nhiều instance cần lưu challenge dùng chung.
 
 ## UC-04 — Đặt hàng (FR-05, FR-06, FR-07)
 - **Tiền điều kiện**: đã đăng nhập; giỏ hàng có ít nhất một dòng.

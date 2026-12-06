@@ -27,6 +27,12 @@ describe('authStore', () => {
     expect(selectIsAdmin(state)).toBe(false)
   })
 
+  it('cập nhật thông tin người dùng mà không làm mất access token', () => {
+    useAuthStore.getState().setSession({ accessToken: 't', user: customer })
+    useAuthStore.getState().setUser({ ...customer, fullName: 'Nguyễn An' })
+    expect(useAuthStore.getState()).toMatchObject({ accessToken: 't', user: { fullName: 'Nguyễn An' } })
+  })
+
   it('nhận diện quản trị viên', () => {
     useAuthStore.getState().setSession({ accessToken: 't', user: admin })
     expect(selectIsAdmin(useAuthStore.getState())).toBe(true)

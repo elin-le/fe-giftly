@@ -33,6 +33,7 @@ Cột **FE** thể hiện trạng thái phía frontend hiện tại (dùng mock 
 | ID | Yêu cầu | Ưu tiên | FE |
 |---|---|---|---|
 | FR-01 | Đăng ký / đăng nhập bằng số điện thoại và mật khẩu (không yêu cầu email); trang xác thực toàn màn hình, không có header storefront và có nút về cửa hàng; đăng xuất; tài khoản tạm khoá / ngừng hoạt động không đăng nhập được; access token ngắn hạn trong bộ nhớ + refresh token cookie HttpOnly | Cao | ✅ |
+| FR-01a | Khách hàng đã đăng nhập xem/cập nhật họ tên, email và số điện thoại tại `/profile`; đổi mật khẩu bằng mật khẩu hiện tại, mật khẩu mới và mã xác nhận gửi tới email đăng ký. Mật khẩu mới dài 8–72 ký tự và khác mật khẩu hiện tại | Cao | ✅ |
 | FR-02 | Xem danh sách sản phẩm, lọc theo danh mục và loại; trang chi tiết `/products/:id` chọn SKU/biến thể và xem đầy đủ giá, tồn kho, trạng thái, thuộc tính, kích thước, khối lượng, chính sách và đánh giá; review có lọc sao, phân trang và ảnh; SKU duy nhất được chọn mặc định | Cao | ✅ |
 | FR-03 | Tìm kiếm sản phẩm theo tên | Cao | ✅ |
 | FR-04 | Giỏ hàng **lưu trên server theo tài khoản**: thêm biến thể thường (kèm lựa chọn của set quà), đổi số lượng (không vượt tồn kho), xoá. Hộp custom không thuộc giỏ hàng | Cao | ✅ |

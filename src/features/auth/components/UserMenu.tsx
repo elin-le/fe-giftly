@@ -1,4 +1,4 @@
-import { LayoutDashboard, LogIn, LogOut, PackageCheck } from 'lucide-react'
+import { LayoutDashboard, LogIn, LogOut, PackageCheck, UserRound } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import {
@@ -64,6 +64,11 @@ export function UserMenu() {
           <span className="text-xs font-normal text-muted-foreground">{user.phone ?? user.email}</span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link to="/profile">
+            <UserRound /> Hồ sơ cá nhân
+          </Link>
+        </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link to="/orders">
             <PackageCheck /> Đơn hàng của tôi

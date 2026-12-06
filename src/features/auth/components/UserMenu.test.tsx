@@ -48,6 +48,7 @@ describe('UserMenu', () => {
     expect(await screen.findByText('Minh Anh')).toBeInTheDocument()
     expect(screen.getByText('minhanh@example.com')).toBeInTheDocument()
     expect(screen.getByRole('menuitem', { name: /Đơn hàng của tôi/ })).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: /Hồ sơ cá nhân/ })).toBeInTheDocument()
   })
 
   it('hiện số điện thoại khi tài khoản không có email', async () => {

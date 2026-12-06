@@ -31,7 +31,7 @@ describe('router · bảo vệ route', () => {
     vi.mocked(productsApi.categories).mockResolvedValue([])
   })
 
-  it.each(['/cart', '/checkout', '/orders', '/builder'])('chưa đăng nhập: %s chuyển tới /signin và nhớ trang cần quay lại', async (path) => {
+  it.each(['/cart', '/checkout', '/orders', '/builder', '/profile'])('chưa đăng nhập: %s chuyển tới /signin và nhớ trang cần quay lại', async (path) => {
     const router = renderAt(path)
     expect(await screen.findByRole('heading', { name: /Đăng nhập/ })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/signin')

@@ -14,6 +14,7 @@ phần dịch sang BE nằm hoàn toàn trong `src/api/be/` ("gateway"), feature
 - Gom phân trang con trỏ (`cursor`) và offset (`page/size`) thành mảng đầy đủ khi luồng cần toàn bộ catalog; giao diện đánh giá giữ nguyên trang để khách/admin điều hướng theo trang.
 - Map DTO → kiểu domain của FE (`mapProduct`, `mapCart`, `mapOrder`, `mapReview`, `mapGiftBox`, ...).
 - Login/register gửi `{phone,password}` hoặc `{fullName,phone,password,email?}`; response có access token nên gateway gọi thêm `GET /users/me` để dựng phiên. Email trong profile có thể vắng mặt; vai trò lấy từ `roles` nếu BE có, nếu không thì thăm dò `GET /admin/dashboard/stats` (200 = ADMIN).
+- Trang hồ sơ khách hàng dùng `GET/PUT /users/me`; gateway map `UserResponse` sang `User` và chuyển nguyên các field hồ sơ đã thay đổi. Đổi mật khẩu gọi lần lượt `POST /users/me/password-change/verification-code {currentPassword,newPassword}` và `POST /users/me/password-change/confirm {code}`; mã xác nhận và challenge do BE quản lý. Lỗi cooldown, SMTP và validation được hiển thị từ thông điệp API.
 - Đặt hàng: `POST /orders {addressId}` rồi `POST /payments` (COD / ZALOPAY).
 - Analytics: `GET /admin/analytics` chuyển `from`/`to` sang cả `/admin/analytics/overview` và `/admin/analytics/revenue/daily`; giao diện hiển thị đúng số liệu thanh toán BE trả.
 - Yêu cầu hộp quà admin: list/chi tiết/tạo/sửa/review/xóa gọi các route `/admin/gift-box-requests`; list giữ `PageResponse` và lọc theo `status`.
@@ -22,6 +23,7 @@ phần dịch sang BE nằm hoàn toàn trong `src/api/be/` ("gateway"), feature
 - Catalog Gift Builder: chuyển `customOnly` thành `type=CUSTOM`, truyền `customComponentType` tới `GET /products`; admin chọn loại thành phần custom cho phụ kiện đóng gói.
 - Chi tiết sản phẩm: tìm trong danh sách rồi bổ sung `/bundles/variants/{id}/policy|components|option-groups|gift-box-detail`.
 - Đánh giá sản phẩm: chuyển `page`, `size`, `sort`, `rating` tới `GET /reviews/product/{id}`; admin reviews gọi `GET /admin/reviews` theo `page/size/sort`. Hai giao diện giữ phân trang từ `PageResponse` và hiển thị `imageUrls`; review mới gửi JSON kèm tối đa 3 cặp `publicId`/`secureUrl`.
+- `PATCH /users/me` dành riêng cho `ADMIN`, cần `secretCode` và chỉ hỗ trợ `fullName`/`phone` (tối đa lần lượt 255/50 ký tự); email không được cập nhật. Nếu `password` có giá trị khác rỗng, BE trả `400`; thiếu đăng nhập trả `401`, thiếu role ADMIN trả `403`. FE storefront không gọi endpoint quản trị này và không gửi mật khẩu qua API sửa hồ sơ.
 
 ## Tính năng đang suy ra / tạm thời (cần BE bổ sung — xem danh sách bên dưới)
 | Tính năng FE | Hiện tại |

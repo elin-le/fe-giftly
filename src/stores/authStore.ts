@@ -8,6 +8,7 @@ interface AuthState {
   /** Đang khôi phục phiên bằng refresh token (cookie HttpOnly) lúc mở app; route bảo vệ phải chờ. */
   isRestoring: boolean
   setSession: (session: AuthSession) => void
+  setUser: (user: User) => void
   setRestoring: (isRestoring: boolean) => void
   signOut: () => void
 }
@@ -21,6 +22,7 @@ export const useAuthStore = create<AuthState>()((set) => ({
   user: null,
   isRestoring: false,
   setSession: ({ accessToken, user }) => set({ accessToken, user }),
+  setUser: (user) => set({ user }),
   setRestoring: (isRestoring) => set({ isRestoring }),
   signOut: () => set({ accessToken: null, user: null }),
 }))

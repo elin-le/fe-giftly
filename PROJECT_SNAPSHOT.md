@@ -3,10 +3,10 @@
 > Tự động sinh bởi `scripts/snapshot.sh`. **Không sửa tay** — chạy lại `npm run snapshot` khi cần.
 > Nguyên tắc làm việc: xem `AGENTS.md`.
 
-- Thời điểm tạo: 2026-12-05 16:48:43 +0700
+- Thời điểm tạo: 2026-12-06 16:25:59 +0700
 - Git branch: `main`
-- Commit gần nhất: `ccc7a16 test: update git email`
-- File đang thay đổi chưa commit: 2
+- Commit gần nhất: `c0612b9 repair: restore old commit to github`
+- File đang thay đổi chưa commit: 14
 
 ## Stack & phiên bản
 
@@ -123,6 +123,7 @@ src
         auth.ts
         catalog.ts
         commerce.ts
+        profile.ts
         types.ts
       unsupported.ts
       userMapper.ts
@@ -500,6 +501,18 @@ src
       productRules.ts
       testUtils.ts
       types.ts
+    profile
+      api
+        profileApi.ts
+      components
+        PasswordChangeForm.tsx
+        ProfileDetailsForm.tsx
+      pages
+        ProfilePage.test.tsx
+        ProfilePage.tsx
+      profileSchemas.test.ts
+      profileSchemas.ts
+      types.ts
   lib
     cn.test.ts
     cn.ts
@@ -535,30 +548,31 @@ src
 ## Routes (src/app/router.tsx)
 
 ```
-L52      element: <AppRoot />,
-L55          element: <StoreLayout />,
-L57            { index: true, element: <HomePage /> },
-L58            { path: 'products', element: <ProductsPage /> },
-L59            { path: 'products/:id', element: <ProductDetailPage /> },
-L60            { path: 'signin', element: <SignInPage /> },
-L61            { path: 'register', element: <RegisterPage /> },
-L64              element: <RequireAuth reason="Vui lòng đăng nhập để tiếp tục." />,
-L66                { path: 'builder', element: <GiftBuilderPage /> },
-L67                { path: 'cart', element: <CartPage /> },
-L68                { path: 'checkout', element: <CheckoutPage /> },
-L69                { path: 'orders', element: <OrdersPage /> },
-L72            { path: '*', element: <NotFoundPage /> },
-L76          path: 'admin',
-L77          element: (
-L85            { index: true, element: <Navigate to="dashboard" replace /> },
-L86            { path: 'dashboard', element: <Suspense fallback={null}><AdminDashboard /></Suspense> },
-L87            { path: 'analytics', element: <Suspense fallback={null}><AdminAnalytics /></Suspense> },
-L88            { path: 'categories', element: <Suspense fallback={null}><AdminCategories /></Suspense> },
-L89            { path: 'customers', element: <Suspense fallback={null}><AdminCustomers /></Suspense> },
-L90            { path: 'reviews', element: <Suspense fallback={null}><AdminReviews /></Suspense> },
-L91            { path: 'gift-box-requests', element: <Suspense fallback={null}><AdminGiftBoxRequests /></Suspense> },
-L92            { path: 'products', element: <Suspense fallback={null}><AdminProductsPage /></Suspense> },
-L93            { path: 'orders', element: <Suspense fallback={null}><AdminOrdersPage /></Suspense> },
+L53      element: <AppRoot />,
+L56          element: <StoreLayout />,
+L58            { index: true, element: <HomePage /> },
+L59            { path: 'products', element: <ProductsPage /> },
+L60            { path: 'products/:id', element: <ProductDetailPage /> },
+L61            { path: 'signin', element: <SignInPage /> },
+L62            { path: 'register', element: <RegisterPage /> },
+L65              element: <RequireAuth reason="Vui lòng đăng nhập để tiếp tục." />,
+L67                { path: 'builder', element: <GiftBuilderPage /> },
+L68                { path: 'cart', element: <CartPage /> },
+L69                { path: 'checkout', element: <CheckoutPage /> },
+L70                { path: 'orders', element: <OrdersPage /> },
+L71                { path: 'profile', element: <ProfilePage /> },
+L74            { path: '*', element: <NotFoundPage /> },
+L78          path: 'admin',
+L79          element: (
+L87            { index: true, element: <Navigate to="dashboard" replace /> },
+L88            { path: 'dashboard', element: <Suspense fallback={null}><AdminDashboard /></Suspense> },
+L89            { path: 'analytics', element: <Suspense fallback={null}><AdminAnalytics /></Suspense> },
+L90            { path: 'categories', element: <Suspense fallback={null}><AdminCategories /></Suspense> },
+L91            { path: 'customers', element: <Suspense fallback={null}><AdminCustomers /></Suspense> },
+L92            { path: 'reviews', element: <Suspense fallback={null}><AdminReviews /></Suspense> },
+L93            { path: 'gift-box-requests', element: <Suspense fallback={null}><AdminGiftBoxRequests /></Suspense> },
+L94            { path: 'products', element: <Suspense fallback={null}><AdminProductsPage /></Suspense> },
+L95            { path: 'orders', element: <Suspense fallback={null}><AdminOrdersPage /></Suspense> },
 ```
 
 ## Features
@@ -574,12 +588,13 @@ L93            { path: 'orders', element: <Suspense fallback={null}><AdminOrders
 | `home` | 9 | 4 | — | không |
 | `orders` | 15 | 5 | — | có |
 | `products` | 32 | 13 | — | có |
+| `profile` | 6 | 2 | — | có |
 
 ## Thống kê
 
-- File mã nguồn (không tính test): 257
-- File test: 101
-- Số dòng mã nguồn: 17155
+- File mã nguồn (không tính test): 264
+- File test: 103
+- Số dòng mã nguồn: 17544
 
 **File nguồn chưa có test đi kèm** (logic nên có test):
 
@@ -617,11 +632,11 @@ VITE_CLOUDINARY_UPLOAD_PRESET=
 
 | File | Số dòng |
 |---|---|
-| `docs/api/api-specification.md` | 349 |
-| `docs/api/backend-integration.md` | 84 |
+| `docs/api/api-specification.md` | 364 |
+| `docs/api/backend-integration.md` | 86 |
 | `docs/architecture/database-design.md` | 108 |
 | `docs/architecture/diagrams/checkout-flow.md` | 59 |
 | `docs/architecture/system-architecture.md` | 101 |
 | `docs/development/setup-guide.md` | 69 |
-| `docs/requirements/SRS.md` | 103 |
-| `docs/requirements/use-cases.md` | 102 |
+| `docs/requirements/SRS.md` | 104 |
+| `docs/requirements/use-cases.md` | 111 |

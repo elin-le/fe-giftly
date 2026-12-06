@@ -160,6 +160,21 @@ Thu hồi refresh token hiện tại và xoá cookie (`Max-Age=0`) → `204`. Id
 
 **Luồng ở FE:** `accessToken` chỉ nằm trong bộ nhớ (`authStore`, không persist). Mở/tải lại trang → `restoreSession()` gọi `/auth/refresh`; trong lúc chờ, route bảo vệ hiện trạng thái chờ thay vì đá về `/signin`. Request nhận `401` khi đang đăng nhập → gọi `/auth/refresh` **một lần dùng chung** cho mọi request đồng thời rồi gửi lại request; refresh thất bại hoặc vẫn `401` → đăng xuất. Các endpoint `/auth/*` không kích hoạt refresh.
 
+### Hồ sơ khách hàng — cần đăng nhập
+
+| Endpoint | Request | Response |
+|---|---|---|
+| `GET /users/me` | Không body | `200 User` — thông tin tài khoản hiện tại |
+| `PUT /users/me` | JSON có thể chứa từng field `fullName`, `email`, `phone` | `200 User` — thông tin sau cập nhật |
+| `POST /users/me/password-change/verification-code` | `{ currentPassword, newPassword }` | `200 null` — gửi mã tới email đăng ký; mật khẩu chưa đổi |
+| `POST /users/me/password-change/confirm` | `{ code }` | `200 null` — đổi mật khẩu khi mã hợp lệ |
+
+`PUT /users/me` chỉ cập nhật field được gửi; field không gửi hoặc `null` giữ nguyên. `fullName` tối đa 255 ký tự, `email` hợp lệ và tối đa 255 ký tự, `phone` tối đa 50 ký tự. Tên và điện thoại cho phép chuỗi rỗng; email rỗng bị từ chối nếu gửi để thay đổi. Email trùng tài khoản khác trả `409`; cập nhật email có hiệu lực ngay. Endpoint này không đổi mật khẩu.
+
+Yêu cầu mã xác nhận cần `currentPassword` không rỗng; `newPassword` dài 8–72 ký tự và khác mật khẩu hiện tại. Mã xác nhận phải gồm đúng 6 chữ số, có hiệu lực 10 phút, chỉ dùng một lần; sai quá 5 lần sẽ hủy challenge. Các mã sai/hết hạn/đã dùng, cooldown gửi lại (ít nhất 60 giây khi challenge còn hiệu lực), mật khẩu hiện tại sai, mật khẩu mới trùng mật khẩu cũ hoặc dữ liệu không hợp lệ trả `400`. Lỗi SMTP trả `500`.
+
+Challenge hiện lưu trong bộ nhớ từng instance; khởi động lại sẽ làm mất challenge đang chờ. Triển khai nhiều instance cần kho challenge dùng chung. SMTP cần `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD`, `SPRING_MAIL_SMTP_AUTH`, `SPRING_MAIL_SMTP_STARTTLS_ENABLE`; email gửi đi lấy từ `GIFTLY_ORDER_EMAIL_FROM`.
+
 ## 4. Danh mục & sản phẩm
 
 | Endpoint | Quyền | Mô tả |

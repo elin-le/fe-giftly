@@ -11,6 +11,7 @@ import { GiftBuilderPage } from '@/features/gift-builder/pages/GiftBuilderPage'
 import { HomePage } from '@/features/home/HomePage'
 import { NotFoundPage } from '@/features/home/NotFoundPage'
 import { OrdersPage } from '@/features/orders/pages/OrdersPage'
+import { ProfilePage } from '@/features/profile/pages/ProfilePage'
 import { ProductDetailPage } from '@/features/products/pages/ProductDetailPage'
 import { ProductsPage } from '@/features/products/pages/ProductsPage'
 
@@ -67,6 +68,7 @@ export const appRoutes: RouteObject[] = [
               { path: 'cart', element: <CartPage /> },
               { path: 'checkout', element: <CheckoutPage /> },
               { path: 'orders', element: <OrdersPage /> },
+              { path: 'profile', element: <ProfilePage /> },
             ],
           },
           { path: '*', element: <NotFoundPage /> },

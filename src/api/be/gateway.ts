@@ -5,9 +5,10 @@ import { adminRoutes } from './routes/admin'
 import { authRoutes } from './routes/auth'
 import { catalogRoutes } from './routes/catalog'
 import { commerceRoutes } from './routes/commerce'
+import { profileRoutes } from './routes/profile'
 import type { Route } from './routes/types'
 
-const ROUTES: Route[] = [...authRoutes, ...catalogRoutes, ...commerceRoutes, ...adminRoutes]
+const ROUTES: Route[] = [...authRoutes, ...profileRoutes, ...catalogRoutes, ...commerceRoutes, ...adminRoutes]
 
 const parseBody = (data: unknown): unknown => {
   if (typeof data !== 'string') return data

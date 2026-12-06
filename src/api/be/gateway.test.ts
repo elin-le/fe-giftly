@@ -47,6 +47,50 @@ describe('gateway: auth', () => {
     be.onGet('/users/me').reply(() => envelope({ id: 'u', email: 'e', fullName: 'F', status: 'ACTIVE', roles: ['ADMIN'] }))
     expect((await client.post('/auth/login', {})).data.user.roles).toEqual(['ROLE_ADMIN'])
   })
+
+  it('hồ sơ và đổi mật khẩu chuyển đúng endpoint, payload và map user response', async () => {
+    be.onGet('/users/me').reply(() => envelope({
+      id: 'u1',
+      email: 'an@example.com',
+      fullName: 'Nguyễn An',
+      phone: '0901234567',
+      status: 'ACTIVE',
+      roles: ['USER'],
+    }))
+    be.onPut('/users/me').reply((config) => {
+      expect(JSON.parse(String(config.data))).toEqual({ fullName: 'An mới', email: 'new@example.com' })
+      return envelope({
+        id: 'u1',
+        email: 'new@example.com',
+        fullName: 'An mới',
+        phone: '0901234567',
+        status: 'ACTIVE',
+        roles: ['USER'],
+      })
+    })
+    be.onPost('/users/me/password-change/verification-code').reply((config) => {
+      expect(JSON.parse(String(config.data))).toEqual({
+        currentPassword: 'current-password',
+        newPassword: 'new-password-123',
+      })
+      return envelope(null)
+    })
+    be.onPost('/users/me/password-change/confirm').reply((config) => {
+      expect(JSON.parse(String(config.data))).toEqual({ code: '042731' })
+      return envelope(null)
+    })
+
+    expect((await client.get('/users/me')).data).toMatchObject({ email: 'an@example.com', roles: ['ROLE_USER'] })
+    expect((await client.put('/users/me', { fullName: 'An mới', email: 'new@example.com' })).data).toMatchObject({
+      fullName: 'An mới',
+      email: 'new@example.com',
+    })
+    await client.post('/users/me/password-change/verification-code', {
+      currentPassword: 'current-password',
+      newPassword: 'new-password-123',
+    })
+    await client.post('/users/me/password-change/confirm', { code: '042731' })
+  })
 })
 
 describe('gateway: catalog', () => {
